@@ -440,6 +440,27 @@ body.locked main,body.locked .tabbar{display:none}
 #pwModal{position:fixed;inset:0;z-index:1000;background:rgba(14,34,51,.6);display:none;align-items:center;justify-content:center;padding:20px}
 #pwModal.show{display:flex}
 #pwModal .lg-card{max-width:360px}
+
+/* ---------- material photos ---------- */
+.mphoto{width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;flex:none;vertical-align:middle;margin-right:10px}
+.mphoto.big{display:block;width:100%;max-width:320px;height:240px;object-fit:contain;margin:12px 0 0}
+.cab-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cab-wrap .cab-card{width:100%;flex:1}
+.cabphoto{display:block;width:100%;height:150px;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:8px}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+body.readonly .ptools{display:none}
+#cropModal{position:fixed;inset:0;z-index:1050;background:rgba(14,34,51,.85);display:none;align-items:center;justify-content:center;padding:12px}
+#cropModal.show{display:flex}
+.crop-panel{background:#fff;border-radius:10px;padding:12px;max-width:100%;text-align:center}
+#cropStage{position:relative;display:inline-block;overflow:hidden;line-height:0;touch-action:none;user-select:none}
+#cropCanvas{display:block}
+#cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move}
+#cropBox i{position:absolute;width:24px;height:24px;margin:-12px;background:#5EA0C7;border:2px solid #fff;border-radius:50%}
+#pasteModal{position:fixed;inset:0;z-index:1040;background:rgba(14,34,51,.85);display:none;align-items:center;justify-content:center;padding:16px}
+#pasteModal.show{display:flex}
+#pasteModal .crop-panel{width:100%;max-width:360px}
+#pasteBox{width:100%;margin-top:10px;padding:28px 10px;border:2px dashed #5EA0C7;border-radius:10px;text-align:center;font:inherit;font-size:16px}
+.crop-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 </style>
 </head>
 <body class="locked">
@@ -458,8 +479,8 @@ body.locked main,body.locked .tabbar{display:none}
       <div class="lg-note">โหมดพนักงาน: ดูและค้นหาได้อย่างเดียว ไม่สามารถเพิ่ม แก้ไข หรือลบข้อมูล</div>
     </div>
     <div class="lg-pane" id="lg-admin">
-      <label for="lg-user">ชื่อผู้ใช้</label>
-      <input id="lg-user" type="text" autocomplete="username" placeholder="admin">
+      <label for="lg-user">อีเมล</label>
+      <input id="lg-user" type="email" autocomplete="username" placeholder="admin@example.com">
       <label for="lg-pass">รหัสผ่าน</label>
       <div class="lg-pw"><input id="lg-pass" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" onclick="togglePw('lg-pass',this)" aria-label="แสดง/ซ่อนรหัสผ่าน">👁</button></div>
       <button class="lg-go" id="lg-admin-go" onclick="loginAdmin()">เข้าสู่ระบบ Admin</button>
@@ -625,6 +646,7 @@ body.locked main,body.locked .tabbar{display:none}
         <option value="code|1">เรียงตามรหัส</option>
         <option value="count|-1">ใช้ในหลายตู้ก่อน</option>
       </select>
+      <button type="button" class="btn primary" onclick="exportList()">⬇️ ส่งออก Excel</button>
     </div>
     <div class="list-summary" id="listSummary"></div>
     <div class="list-wrap">
@@ -647,22 +669,79 @@ body.locked main,body.locked .tabbar{display:none}
   </div>
 </div>
 
+<div id="pasteModal"><div class="crop-panel">
+  <div style="font-size:14px">คัดลอกรูปจากเน็ต (คลิกขวา → คัดลอกรูปภาพ)<br>แล้วกด <b>Ctrl+V</b> ที่นี่</div>
+  <input id="pasteBox" type="text" autocomplete="off" placeholder="กด Ctrl+V เพื่อวางรูป">
+  <div class="crop-actions"><button type="button" class="btn small" onclick="closePaste()">ยกเลิก</button></div>
+</div></div>
+
+<div id="cropModal"><div class="crop-panel">
+  <div style="font-size:13px;margin-bottom:8px">ลากกรอบเพื่อย้าย หรือลากจุดเพื่อปรับขนาดได้อิสระ</div>
+  <div id="cropStage"><canvas id="cropCanvas"></canvas><div id="cropBox"></div></div>
+  <div class="crop-actions">
+    <button type="button" class="btn small" onclick="rotateCrop()">⟳ หมุน</button>
+    <button type="button" class="btn small" onclick="resetCrop()">เต็มภาพ</button>
+    <button type="button" class="btn small" onclick="closeCrop()">ยกเลิก</button>
+    <button type="button" class="btn small add" onclick="saveCrop()">บันทึกรูป</button>
+  </div>
+</div></div>
 <script>
 const SEED = {"materials": [{"code": "22CBL1010015NNER", "name": "หางปลาเข็มไม่มีฉนวน สาย 1.5 sq.mm  ELPRESS (B1.5-10ET)", "unit": "ea"}, {"code": "22CBL1010015NNZN", "name": "หางปลาเข็มไม่มีฉนวน สาย 1.5 sq.mm. ZUNIC (BL1-10NB)", "unit": "ea"}, {"code": "22CBL1010025NNER", "name": "หางปลาเข็มไม่มีฉนวน สาย 2.5 sq.mm  ELPRESS (B2.5-10ET)", "unit": "ea"}, {"code": "22CBL1030015BKTU", "name": "หางปลา Cord-End Twin Sleeves สาย 1.5 sq.mm. สีดำ(CE1.5-8x2)", "unit": "ea"}, {"code": "22CBL1060025NNWR210", "name": "หางปลากลมไม่มีฉนวน สาย 2.5 sq.mm WIRING (R2-10)", "unit": "ea"}, {"code": "22CBL1070015REKBFLP", "name": "หางปลาเสียบแบน B มีฉนวน สาย 1.5 sq.mm. สีแดง KABLE (RF250FLP)", "unit": "ea"}, {"code": "22CBL1090025BLNN", "name": "หางปลาแฉกมีฉนวน สาย 2.5 sq.mm. BLUE (YF2-3)", "unit": "ea"}, {"code": "22CBL1100015NNWR103", "name": "หางปลาแฉกไม่มีฉนวน สาย 1.5 sq.mm WIRING (Y1.25-3)", "unit": "ea"}, {"code": "22CBL1100025NNWR203", "name": "หางปลาแฉกไม่มีฉนวน สาย 2.5 sq.mm WIRING (Y2-3)", "unit": "ea"}, {"code": "22CBL1140012REWR", "name": "สลิปมีฉนวนขนาด 1.5 sq.mm สีแดง WIRING (BF1.25)", "unit": "ea"}, {"code": "22INS0100250100BK", "name": "เคเบิ้ลไทร์ W2.5 x L100 mm. สีดำ (4นิ้ว)", "unit": "ea"}, {"code": "22INS0100360150BK", "name": "เคเบิ้ลไทร์ W3.6 x L150 mm. สีดำ (6นิ้ว)", "unit": "ea"}, {"code": "22INS0100480250BK", "name": "เคเบิ้ลไทร์ W4.8 x L250 mm. สีดำ (10 นิ้ว)", "unit": "ea"}, {"code": "22INS0300130012BK", "name": "ไส้ไก่ W13.5 x Dia 12-75 mm. สีดำ (SWB-16)", "unit": "m"}, {"code": "22INS0406000040GYUC", "name": "วายดักส์ H60 x W40 mm. สีเทา ชนิดโปร่ง UPC (UWD6040)", "unit": "m"}, {"code": "22INS07003000BSGY", "name": "BUSBAR HOLDER INSULATORS H-30", "unit": "ea"}, {"code": "22KEY02L0009", "name": "ด้ามไขกุญแจกลม โลโก้อาซีฟา (ชุบนิเกิ้ล)", "unit": "ea"}, {"code": "22NAM713PL22", "name": "เนมเพลทสำเร็จรูปแบบกัดหลังรู 22 มิล (Lamp, PB, AOM)", "unit": "ea"}, {"code": "22SCW034WZM04060NBT", "name": "สกรูแฉกหัวนูนเกลียวตลอดผ่าปลาย ขนาดM4X6mm.(6T+BT)", "unit": "ea"}, {"code": "22STKC005", "name": "สติกเกอร์อลูมิเนียม ASEFA ขนาด 3.5x3CM", "unit": "ea"}, {"code": "22TER010400BKKGTX", "name": "เทอร์มินอล ขนาด 40 A สีดำ KASUGA (TX20)", "unit": "ea"}, {"code": "22TER011010GRPN", "name": "TERMINAL BLOCKS 101A GREEN/YELLOW PHOENIX (USLKG16N) # 0443023", "unit": "ea"}, {"code": "22TER040000NNOM", "name": "รางอลูมิเนียมแบบปีกนก OMRON (1 M)", "unit": "m"}, {"code": "22TER120000GYPN35", "name": "สต๊อปเปอร์รางปีกนก Clipfix 35 3022218  PHOENIX", "unit": "ea"}, {"code": "22TER120000NNBO", "name": "สต๊อปเปอร์รางปีกนก BIG ONE", "unit": "ea"}, {"code": "22WEC0025BK", "name": "ปลอกสาย 2.5 Sqmm สีดำ (V2-2.5)", "unit": "ea"}, {"code": "22WEC0025BR", "name": "ปลอกสาย 2.5 Sqmm สีน้ำตาล(V2-2.5)", "unit": "ea"}, {"code": "22WEC0025GY", "name": "ปลอกสาย 2.5 Sqmm สีเทา (V2-2.5)", "unit": "ea"}, {"code": "22WEC0025WH", "name": "มาร์คเกอร์+ปลอกสาย 2.5 Sqmm สีขาว(V2-2.5)", "unit": "ea"}, {"code": "22WEC0035BR", "name": "มาร์คเกอร์+ปลอกสาย 3.5 Sqmm สีน้ำตาล(V3.5-4)", "unit": "ea"}, {"code": "24PAP0002", "name": "สติ๊กเกอร์เนื้อขาวมัน A4 หลังกลาสซิลสีฟ้า (Glossy)", "unit": "ea"}, {"code": "34CSX00150011000105BKTC", "name": "CABLE CS-XXXD/1C1.5BK 1.5 SQ.MM2 1000V 105C BLACK TRIANGLE", "unit": "m"}, {"code": "34CSX00150011000105BKTC [Adapter Round]", "name": "Adapter Round (แค้มป์) 10 mm.", "unit": "m"}, {"code": "34CSX00150011000105BKTC [สายกราวด์]", "name": "สายกราวด์ (Cable 1.5 sq.mm 1000V 105°C)", "unit": "m"}, {"code": "34CSX00150011000105BLTC", "name": "CABLE CS-XXXD/1C1.5BL 1.5 SQ.MM2 1000V 105C BLUE TRIANGLE", "unit": "m"}, {"code": "34CSX00150011000105RETC", "name": "CABLE CS-XXXD/1C1.5RD 1.5 SQ.MM2 1000V 105C RED TRIANGLE", "unit": "m"}, {"code": "34CSX00150011000105YLTC", "name": "CABLE CS-XXXD/1C1.5YE 1.5 SQ.MM2 1000V 105C YELLOW TRIANGLE", "unit": "m"}, {"code": "34CSX00250011000105BKTC", "name": "CABLE CS-XXXD/1C2.5BK 2.5 SQ.MM2 1000V 105C BLACK TRIANGLE", "unit": "m"}, {"code": "34TRI0008", "name": "CABLE TRI-RATED 1CX2.5SQ.MM 0.6/1kV 105C GREEN/YELLOW BCC", "unit": "m"}, {"code": "DC2501P1100AH", "name": "Terminal Blocks 24A Grey DEGSON  (DC2.5-01P-11-00AH)", "unit": "ea"}, {"code": "เบิกของตามม WA ไม่มีรหัส", "name": "เนมเพลท (ชื่อตู้, ชื่อ Load)", "unit": "ea"}], "bom": [{"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22CBL1100015NNWR103", "qty": 73.0, "unit": "ea", "id": "b1"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "DC2501P1100AH", "qty": 26.0, "unit": "ea", "id": "b2"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22CBL1010015NNZN", "qty": 26.0, "unit": "ea", "id": "b3"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "34CSX00150011000105RETC", "qty": 23.09, "unit": "m", "id": "b4"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22CBL1100025NNWR203", "qty": 22.0, "unit": "ea", "id": "b5"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "34CSX00250011000105BKTC", "qty": 9.55, "unit": "m", "id": "b6"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22TER010400BKKGTX", "qty": 8.0, "unit": "ea", "id": "b7"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22CBL1010025NNER", "qty": 8.0, "unit": "ea", "id": "b8"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22CBL1030015BKTU", "qty": 6.0, "unit": "ea", "id": "b9"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22WEC0025GY", "qty": 6.0, "unit": "ea", "id": "b10"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22WEC0025BK", "qty": 6.0, "unit": "ea", "id": "b11"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22WEC0025BR", "qty": 6.0, "unit": "ea", "id": "b12"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "34CSX00150011000105YLTC", "qty": 4.0, "unit": "m", "id": "b13"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "34CSX00150011000105BLTC", "qty": 3.0, "unit": "m", "id": "b14"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22CBL1010015NNER", "qty": 3.0, "unit": "ea", "id": "b15"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22TER120000GYPN35", "qty": 3.0, "unit": "ea", "id": "b16"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "34CSX00150011000105BKTC", "qty": 1.05, "unit": "m", "id": "b17"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22TER011010GRPN", "qty": 1.0, "unit": "ea", "id": "b18"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22TER120000NNBO", "qty": 1.0, "unit": "ea", "id": "b19"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22INS0100360150BK", "qty": 1.0, "unit": "ea", "id": "b20"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b21"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22INS0406000040GYUC", "qty": 0.785, "unit": "m", "id": "b22"}, {"product": "ตู้ BOX-IN", "ctype": "BOX-IN", "material": "22TER040000NNOM", "qty": 0.505, "unit": "m", "id": "b23"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22CBL1100015NNWR103", "qty": 102.0, "unit": "ea", "id": "b24"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "34CSX00150011000105RETC", "qty": 52.05, "unit": "m", "id": "b25"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22CBL1010025NNER", "qty": 40.0, "unit": "ea", "id": "b26"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "DC2501P1100AH", "qty": 18.0, "unit": "ea", "id": "b27"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22CBL1010015NNZN", "qty": 11.0, "unit": "ea", "id": "b28"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22TER010400BKKGTX", "qty": 10.0, "unit": "ea", "id": "b29"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "34CSX00250011000105BKTC", "qty": 9.75, "unit": "m", "id": "b30"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22CBL1100025NNWR203", "qty": 9.0, "unit": "ea", "id": "b31"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22WEC0025GY", "qty": 7.0, "unit": "ea", "id": "b32"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22WEC0025BK", "qty": 7.0, "unit": "ea", "id": "b33"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22WEC0025BR", "qty": 7.0, "unit": "ea", "id": "b34"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22CBL1140012REWR", "qty": 4.0, "unit": "ea", "id": "b35"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22WEC0025WH", "qty": 4.0, "unit": "ea", "id": "b36"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22TER120000GYPN35", "qty": 3.0, "unit": "ea", "id": "b37"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "34CSX00150011000105BKTC", "qty": 2.75, "unit": "m", "id": "b38"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22CBL1030015BKTU", "qty": 2.0, "unit": "ea", "id": "b39"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22INS0406000040GYUC", "qty": 1.78, "unit": "m", "id": "b40"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22TER011010GRPN", "qty": 1.0, "unit": "ea", "id": "b41"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22TER120000NNBO", "qty": 1.0, "unit": "ea", "id": "b42"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22INS0100360150BK", "qty": 1.0, "unit": "ea", "id": "b43"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b44"}, {"product": "ตู้ BOX-OUT", "ctype": "BOX-OUT", "material": "22TER040000NNOM", "qty": 0.807, "unit": "m", "id": "b45"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22WEC0025WH", "qty": 113.0, "unit": "ea", "id": "b46"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1010015NNZN", "qty": 52.0, "unit": "ea", "id": "b47"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "34CSX00150011000105BKTC", "qty": 38.8, "unit": "m", "id": "b48"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22SCW034WZM04060NBT", "qty": 30.0, "unit": "ea", "id": "b49"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1010015NNER", "qty": 26.0, "unit": "ea", "id": "b50"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22INS0100250100BK", "qty": 20.0, "unit": "ea", "id": "b51"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22INS0100360150BK", "qty": 20.0, "unit": "ea", "id": "b52"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "24PAP0002", "qty": 20.0, "unit": "ea", "id": "b53"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22WEC0035BR", "qty": 18.0, "unit": "ea", "id": "b54"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "34TRI0008", "qty": 15.6, "unit": "m", "id": "b55"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "34CSX00250011000105BKTC", "qty": 13.8, "unit": "m", "id": "b56"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1010025NNER", "qty": 13.0, "unit": "ea", "id": "b57"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "DC2501P1100AH", "qty": 11.0, "unit": "ea", "id": "b58"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1100015NNWR103", "qty": 11.0, "unit": "ea", "id": "b59"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22INS0100480250BK", "qty": 10.0, "unit": "ea", "id": "b60"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1070015REKBFLP", "qty": 9.0, "unit": "ea", "id": "b61"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22TER120000GYPN35", "qty": 9.0, "unit": "ea", "id": "b62"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1090025BLNN", "qty": 6.0, "unit": "ea", "id": "b63"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1100025NNWR203", "qty": 4.0, "unit": "ea", "id": "b64"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22NAM713PL22", "qty": 3.0, "unit": "ea", "id": "b65"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22INS0300130012BK", "qty": 2.5, "unit": "m", "id": "b66"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22INS0406000040GYUC", "qty": 1.8, "unit": "m", "id": "b67"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22CBL1060025NNWR210", "qty": 1.0, "unit": "ea", "id": "b68"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22KEY02L0009", "qty": 1.0, "unit": "ea", "id": "b69"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "22TER040000NNOM", "qty": 0.52, "unit": "m", "id": "b70"}, {"product": "ตู้ BS-D", "ctype": "BS-D", "material": "34CSX00150011000105BKTC [สายกราวด์]", "qty": 0.1, "unit": "m", "id": "b71"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22WEC0025WH", "qty": 113.0, "unit": "ea", "id": "b72"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1010015NNZN", "qty": 52.0, "unit": "ea", "id": "b73"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "34CSX00150011000105BKTC", "qty": 38.9, "unit": "m", "id": "b74"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1010015NNER", "qty": 26.0, "unit": "ea", "id": "b75"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22SCW034WZM04060NBT", "qty": 20.0, "unit": "ea", "id": "b76"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22INS0100250100BK", "qty": 20.0, "unit": "ea", "id": "b77"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22INS0100360150BK", "qty": 20.0, "unit": "ea", "id": "b78"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22WEC0035BR", "qty": 18.0, "unit": "ea", "id": "b79"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "34TRI0008", "qty": 15.6, "unit": "m", "id": "b80"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "34CSX00250011000105BKTC", "qty": 13.8, "unit": "m", "id": "b81"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1010025NNER", "qty": 13.0, "unit": "ea", "id": "b82"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22INS0100480250BK", "qty": 12.0, "unit": "ea", "id": "b83"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "24PAP0002", "qty": 10.0, "unit": "ea", "id": "b84"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1070015REKBFLP", "qty": 9.0, "unit": "ea", "id": "b85"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22NAM713PL22", "qty": 9.0, "unit": "ea", "id": "b86"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1100015NNWR103", "qty": 5.0, "unit": "ea", "id": "b87"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1100025NNWR203", "qty": 4.0, "unit": "ea", "id": "b88"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22TER120000NNBO", "qty": 4.0, "unit": "ea", "id": "b89"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "DC2501P1100AH", "qty": 3.0, "unit": "ea", "id": "b90"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1090025BLNN", "qty": 3.0, "unit": "ea", "id": "b91"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22TER120000GYPN35", "qty": 2.0, "unit": "ea", "id": "b92"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "เบิกของตามม WA ไม่มีรหัส", "qty": 2.0, "unit": "ea", "id": "b93"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22INS0406000040GYUC", "qty": 1.7, "unit": "m", "id": "b94"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22CBL1060025NNWR210", "qty": 1.0, "unit": "ea", "id": "b95"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b96"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22STKC005", "qty": 1.0, "unit": "ea", "id": "b97"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22KEY02L0009", "qty": 1.0, "unit": "ea", "id": "b98"}, {"product": "ตู้ MDB-IN", "ctype": "MDB-IN", "material": "22TER040000NNOM", "qty": 0.52, "unit": "m", "id": "b99"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22WEC0025WH", "qty": 113.0, "unit": "ea", "id": "b100"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1010015NNZN", "qty": 52.0, "unit": "ea", "id": "b101"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22SCW034WZM04060NBT", "qty": 20.0, "unit": "ea", "id": "b102"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22INS0100250100BK", "qty": 20.0, "unit": "ea", "id": "b103"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22INS0100360150BK", "qty": 20.0, "unit": "ea", "id": "b104"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22WEC0035BR", "qty": 18.0, "unit": "ea", "id": "b105"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1100015NNWR103", "qty": 15.0, "unit": "ea", "id": "b106"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "34CSX00150011000105BKTC", "qty": 13.1, "unit": "m", "id": "b107"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22INS0100480250BK", "qty": 12.0, "unit": "ea", "id": "b108"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22INS07003000BSGY", "qty": 11.0, "unit": "ea", "id": "b109"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "34TRI0008", "qty": 10.0, "unit": "m", "id": "b110"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "24PAP0002", "qty": 10.0, "unit": "ea", "id": "b111"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1070015REKBFLP", "qty": 9.0, "unit": "ea", "id": "b112"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22NAM713PL22", "qty": 9.0, "unit": "ea", "id": "b113"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "34CSX00250011000105BKTC", "qty": 8.0, "unit": "m", "id": "b114"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1100025NNWR203", "qty": 6.0, "unit": "ea", "id": "b115"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1010015NNER", "qty": 6.0, "unit": "ea", "id": "b116"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1010025NNER", "qty": 4.0, "unit": "ea", "id": "b117"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22TER120000NNBO", "qty": 4.0, "unit": "ea", "id": "b118"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "DC2501P1100AH", "qty": 3.0, "unit": "ea", "id": "b119"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1090025BLNN", "qty": 3.0, "unit": "ea", "id": "b120"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1140012REWR", "qty": 2.0, "unit": "ea", "id": "b121"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22TER120000GYPN35", "qty": 2.0, "unit": "ea", "id": "b122"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "เบิกของตามม WA ไม่มีรหัส", "qty": 2.0, "unit": "ea", "id": "b123"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22INS0406000040GYUC", "qty": 1.7, "unit": "m", "id": "b124"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22CBL1060025NNWR210", "qty": 1.0, "unit": "ea", "id": "b125"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b126"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22STKC005", "qty": 1.0, "unit": "ea", "id": "b127"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22KEY02L0009", "qty": 1.0, "unit": "ea", "id": "b128"}, {"product": "ตู้ PNL-IN-800x1800", "ctype": "PNL-IN-800x1800", "material": "22TER040000NNOM", "qty": 0.52, "unit": "m", "id": "b129"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22WEC0025WH", "qty": 113.0, "unit": "ea", "id": "b130"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1010015NNZN", "qty": 52.0, "unit": "ea", "id": "b131"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22SCW034WZM04060NBT", "qty": 20.0, "unit": "ea", "id": "b132"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22INS0100250100BK", "qty": 20.0, "unit": "ea", "id": "b133"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22INS0100360150BK", "qty": 20.0, "unit": "ea", "id": "b134"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22WEC0035BR", "qty": 18.0, "unit": "ea", "id": "b135"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1100015NNWR103", "qty": 15.0, "unit": "ea", "id": "b136"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22INS07003000BSGY", "qty": 14.0, "unit": "ea", "id": "b137"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "34CSX00150011000105BKTC", "qty": 13.0, "unit": "m", "id": "b138"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1010025NNER", "qty": 13.0, "unit": "ea", "id": "b139"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22INS0100480250BK", "qty": 12.0, "unit": "ea", "id": "b140"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "34TRI0008", "qty": 10.0, "unit": "m", "id": "b141"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "24PAP0002", "qty": 10.0, "unit": "ea", "id": "b142"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1070015REKBFLP", "qty": 9.0, "unit": "ea", "id": "b143"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22NAM713PL22", "qty": 9.0, "unit": "ea", "id": "b144"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "34CSX00250011000105BKTC", "qty": 8.0, "unit": "m", "id": "b145"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1010015NNER", "qty": 6.0, "unit": "ea", "id": "b146"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1100025NNWR203", "qty": 4.0, "unit": "ea", "id": "b147"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22TER120000NNBO", "qty": 4.0, "unit": "ea", "id": "b148"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "DC2501P1100AH", "qty": 3.0, "unit": "ea", "id": "b149"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1090025BLNN", "qty": 3.0, "unit": "ea", "id": "b150"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22TER120000GYPN35", "qty": 2.0, "unit": "ea", "id": "b151"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "เบิกของตามม WA ไม่มีรหัส", "qty": 2.0, "unit": "ea", "id": "b152"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22INS0406000040GYUC", "qty": 1.7, "unit": "m", "id": "b153"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22CBL1060025NNWR210", "qty": 1.0, "unit": "ea", "id": "b154"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b155"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22STKC005", "qty": 1.0, "unit": "ea", "id": "b156"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22KEY02L0009", "qty": 1.0, "unit": "ea", "id": "b157"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "22TER040000NNOM", "qty": 0.52, "unit": "m", "id": "b158"}, {"product": "ตู้ PNL-IN-900x2000", "ctype": "PNL-IN-900x2000", "material": "34CSX00150011000105BKTC [Adapter Round]", "qty": 0.1, "unit": "m", "id": "b159"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22WEC0025WH", "qty": 113.0, "unit": "ea", "id": "b160"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1010015NNZN", "qty": 52.0, "unit": "ea", "id": "b161"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22SCW034WZM04060NBT", "qty": 20.0, "unit": "ea", "id": "b162"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22INS0100250100BK", "qty": 20.0, "unit": "ea", "id": "b163"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22INS0100360150BK", "qty": 20.0, "unit": "ea", "id": "b164"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22WEC0035BR", "qty": 18.0, "unit": "ea", "id": "b165"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1100015NNWR103", "qty": 15.0, "unit": "ea", "id": "b166"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "34CSX00150011000105BKTC", "qty": 13.1, "unit": "m", "id": "b167"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1010025NNER", "qty": 13.0, "unit": "ea", "id": "b168"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22INS0100480250BK", "qty": 12.0, "unit": "ea", "id": "b169"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22INS07003000BSGY", "qty": 11.0, "unit": "ea", "id": "b170"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "34TRI0008", "qty": 10.0, "unit": "m", "id": "b171"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "24PAP0002", "qty": 10.0, "unit": "ea", "id": "b172"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1070015REKBFLP", "qty": 9.0, "unit": "ea", "id": "b173"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22NAM713PL22", "qty": 9.0, "unit": "ea", "id": "b174"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "34CSX00250011000105BKTC", "qty": 8.0, "unit": "m", "id": "b175"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1100025NNWR203", "qty": 4.0, "unit": "ea", "id": "b176"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1010015NNER", "qty": 4.0, "unit": "ea", "id": "b177"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22TER120000NNBO", "qty": 4.0, "unit": "ea", "id": "b178"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "DC2501P1100AH", "qty": 3.0, "unit": "ea", "id": "b179"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1090025BLNN", "qty": 3.0, "unit": "ea", "id": "b180"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22TER120000GYPN35", "qty": 2.0, "unit": "ea", "id": "b181"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "เบิกของตามม WA ไม่มีรหัส", "qty": 2.0, "unit": "ea", "id": "b182"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22INS0406000040GYUC", "qty": 1.7, "unit": "m", "id": "b183"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22CBL1060025NNWR210", "qty": 1.0, "unit": "ea", "id": "b184"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b185"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22STKC005", "qty": 1.0, "unit": "ea", "id": "b186"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22KEY02L0009", "qty": 1.0, "unit": "ea", "id": "b187"}, {"product": "ตู้ PNL-OUT-800x1650", "ctype": "PNL-OUT-800x1650", "material": "22TER040000NNOM", "qty": 0.52, "unit": "m", "id": "b188"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22WEC0025WH", "qty": 113.0, "unit": "ea", "id": "b189"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1010015NNZN", "qty": 52.0, "unit": "ea", "id": "b190"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22SCW034WZM04060NBT", "qty": 20.0, "unit": "ea", "id": "b191"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22INS0100250100BK", "qty": 20.0, "unit": "ea", "id": "b192"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22INS0100360150BK", "qty": 20.0, "unit": "ea", "id": "b193"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22WEC0035BR", "qty": 18.0, "unit": "ea", "id": "b194"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1100015NNWR103", "qty": 15.0, "unit": "ea", "id": "b195"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "34CSX00150011000105BKTC", "qty": 13.1, "unit": "m", "id": "b196"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1010025NNER", "qty": 13.0, "unit": "ea", "id": "b197"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22INS0100480250BK", "qty": 12.0, "unit": "ea", "id": "b198"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22INS07003000BSGY", "qty": 11.0, "unit": "ea", "id": "b199"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "34TRI0008", "qty": 10.0, "unit": "m", "id": "b200"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "24PAP0002", "qty": 10.0, "unit": "ea", "id": "b201"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1070015REKBFLP", "qty": 9.0, "unit": "ea", "id": "b202"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22NAM713PL22", "qty": 9.0, "unit": "ea", "id": "b203"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "34CSX00250011000105BKTC", "qty": 8.0, "unit": "m", "id": "b204"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1100025NNWR203", "qty": 4.0, "unit": "ea", "id": "b205"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1010015NNER", "qty": 4.0, "unit": "ea", "id": "b206"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22TER120000NNBO", "qty": 4.0, "unit": "ea", "id": "b207"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "DC2501P1100AH", "qty": 3.0, "unit": "ea", "id": "b208"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1090025BLNN", "qty": 3.0, "unit": "ea", "id": "b209"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22TER120000GYPN35", "qty": 2.0, "unit": "ea", "id": "b210"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "เบิกของตามม WA ไม่มีรหัส", "qty": 2.0, "unit": "ea", "id": "b211"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22INS0406000040GYUC", "qty": 1.7, "unit": "m", "id": "b212"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22CBL1060025NNWR210", "qty": 1.0, "unit": "ea", "id": "b213"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22INS0300130012BK", "qty": 1.0, "unit": "m", "id": "b214"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22STKC005", "qty": 1.0, "unit": "ea", "id": "b215"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22KEY02L0009", "qty": 1.0, "unit": "ea", "id": "b216"}, {"product": "ตู้ PNL-OUT-800x1900", "ctype": "PNL-OUT-800x1900", "material": "22TER040000NNOM", "qty": 0.52, "unit": "m", "id": "b217"}], "steelArea": {}, "settings": {"sheetArea": 0, "sheetLossFactor": 1, "paintCoverage": 3, "paintLossFactor": 1}};
 
-// storage shim: shared db (published page, signed-in viewers) -> else localStorage
-const _dbP = (window.claude && window.claude.use) ? window.claude.use('db').catch(()=>null) : Promise.resolve(null);
+// storage: Supabase table "kv" (shared across everyone) -> fallback localStorage
+const SB_URL = 'https://jyivtasebcndtgdbcdlq.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp5aXZ0YXNlYmNuZHRnZGJjZGxxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzOTQ3ODAsImV4cCI6MjExMTk3MDc4MH0.krAwbirvyU4ArPeQVNWgFs_wH9hTHdL5lVR1SIRDCVk';
+let sbSession = null;   // Supabase Auth session ของ Admin: {access_token, refresh_token, expires_at, email}
+function sbSetSession(d, email){
+  sbSession = {access_token:d.access_token, refresh_token:d.refresh_token,
+    expires_at: Date.now() + (d.expires_in || 3600) * 1000,
+    email: email || (d.user && d.user.email) || (sbSession && sbSession.email) || ''};
+  if(typeof session !== 'undefined' && session && session.role === 'admin'){ session.auth = sbSession; saveSession(); }
+}
+async function sbRefresh(){
+  try{
+    const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method:'POST', headers:{apikey: SB_KEY, 'Content-Type':'application/json'},
+      body: JSON.stringify({refresh_token: sbSession.refresh_token})
+    });
+    if(!r.ok) throw new Error('refresh ' + r.status);
+    sbSetSession(await r.json());
+    return true;
+  }catch(e){ sbSession = null; return false; }
+}
+async function sbHeaders(){
+  let tok = SB_KEY;
+  if(sbSession){
+    if(Date.now() > sbSession.expires_at - 60000) await sbRefresh();
+    if(sbSession) tok = sbSession.access_token;
+    else if(typeof sessionExpired === 'function') sessionExpired();
+  }
+  return {apikey: SB_KEY, Authorization: 'Bearer ' + tok};
+}
 window.storage = {
   async get(k){
-    const db = await _dbP;
-    if(db){ try{ const s = await db.doc('kv/'+k).get(); if(s.exists && s.data() && s.data().v!=null) return {key:k,value:s.data().v}; }catch(e){} }
-    const v = localStorage.getItem(k); if(v===null) throw new Error('not found'); return {key:k,value:v};
+    try{
+      const r = await fetch(`${SB_URL}/rest/v1/kv?k=eq.${encodeURIComponent(k)}&select=v`, {headers: await sbHeaders()});
+      if(r.ok){ const a = await r.json(); if(a.length) return {key:k, value:a[0].v}; }
+    }catch(e){}
+    const v = localStorage.getItem(k);
+    if(v === null) throw new Error('not found');
+    return {key:k, value:v};
   },
-  async set(k,v){
-    const db = await _dbP;
-    if(db){ try{ await db.doc('kv/'+k).set({v:v}); }catch(e){} }
-    try{ localStorage.setItem(k,v); }catch(e){}
-    return {key:k,value:v};
+  async set(k, v){
+    try{
+      const r = await fetch(`${SB_URL}/rest/v1/kv?on_conflict=k`, {
+        method: 'POST',
+        headers: {...(await sbHeaders()), 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates'},
+        body: JSON.stringify({k, v, updated_at: new Date().toISOString()})
+      });
+      if(!r.ok){
+        console.warn('Supabase save failed', r.status, await r.text());
+        if(sbSession && typeof showToast === 'function') showToast('บันทึกขึ้น Supabase ไม่สำเร็จ (' + r.status + ')');
+      }
+    }catch(e){ console.warn('Supabase save error', e); }
+    try{ localStorage.setItem(k, v); }catch(e){}
+    return {key:k, value:v};
   }
 };
 let CABINET_TYPES = ['BOX-IN','BOX-OUT','BS-D','MDB-IN','PNL-IN-800x1800','PNL-IN-900x2000','PNL-OUT-800x1650','PNL-OUT-800x1900'];
@@ -679,6 +758,230 @@ const BOM_KEY = 'elec_bom_v1';                 // full BOM / usage list (shared,
 function nf(n){
   n = +n || 0;
   return (Math.round(n*10000)/10000).toLocaleString('en-US',{maximumFractionDigits:4});
+}
+
+/* ---------------- uploaded photos (materials + cabinets) with free crop ---------------- */
+const MY_PHOTOS_KEY = 'elec_photos_v1';
+let myPhotos = {};
+const cabKey = c => 'CAB:' + c;
+async function loadMyPhotos(){
+  // รูปที่ Admin อัปโหลด: อ่านจากตาราง material_photos (ทุกคนเห็นเหมือนกัน)
+  // ถ้าตารางยังว่าง/อ่านไม่ได้ ใช้ข้อมูลเก่าใน kv ไปก่อน
+  let legacy = {}, rows = null;
+  try{ legacy = JSON.parse((await window.storage.get(MY_PHOTOS_KEY)).value) || {}; }catch(e){}
+  try{
+    const r = await fetch(`${SB_URL}/rest/v1/material_photos?select=key,photo_url,hidden`, {headers: await sbHeaders()});
+    if(r.ok) rows = await r.json();
+  }catch(e){}
+  if(rows && rows.length){
+    const m = {};
+    rows.forEach(x => { const v = x.hidden ? HIDDEN : x.photo_url; if(v) m[x.key] = v; });
+    myPhotos = m;
+  }else myPhotos = legacy;
+}
+function redrawPhotos(){
+  renderHome(); renderMaterialList();
+  if(currentCode && byCode(currentCode)) renderResult(currentCode);
+  else if(selectedCab) pickCabinet(selectedCab);
+}
+const PHOTO_BUCKET = 'material-photos';
+const photoPath = key => { let h = 2166136261; for(const ch of key){ h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + '.jpg'; };
+async function setMyPhoto(key, url){
+  if(!canEdit) return false;
+  if(!sbSession){ showToast('กรุณาล็อคอิน Admin ใหม่ก่อนบันทึกรูป'); return false; }
+  try{
+    const H = await sbHeaders();
+    const tbl = `${SB_URL}/rest/v1/material_photos`;
+    const path = photoPath(key);
+    let shown;
+    if(url && url !== HIDDEN){
+      const blob = await (await fetch(url)).blob();
+      const up = await fetch(`${SB_URL}/storage/v1/object/${PHOTO_BUCKET}/${path}`, {method:'POST', headers:{...H, 'Content-Type':'image/jpeg', 'x-upsert':'true'}, body: blob});
+      if(!up.ok) throw new Error('upload ' + up.status);
+      shown = `${SB_URL}/storage/v1/object/public/${PHOTO_BUCKET}/${path}?v=${Date.now()}`;
+      const r = await fetch(`${tbl}?on_conflict=key`, {method:'POST', headers:{...H, 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates'},
+        body: JSON.stringify({key, photo_url: shown, storage_path: path, hidden:false, source:'upload', updated_at:new Date().toISOString()})});
+      if(!r.ok) throw new Error('table ' + r.status);
+    }else if(url === HIDDEN){
+      shown = HIDDEN;
+      const r = await fetch(`${tbl}?on_conflict=key`, {method:'POST', headers:{...H, 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates'},
+        body: JSON.stringify({key, photo_url:null, storage_path:null, hidden:true, source:'upload', updated_at:new Date().toISOString()})});
+      if(!r.ok) throw new Error('table ' + r.status);
+    }else{
+      const r = await fetch(`${tbl}?key=eq.${encodeURIComponent(key)}`, {method:'DELETE', headers:H});
+      if(!r.ok) throw new Error('table ' + r.status);
+      fetch(`${SB_URL}/storage/v1/object/${PHOTO_BUCKET}/${path}`, {method:'DELETE', headers:H}).catch(()=>{});
+    }
+    const next = Object.assign({}, myPhotos);
+    if(shown) next[key] = shown; else delete next[key];
+    myPhotos = next;
+  }catch(e){
+    console.warn('save photo failed', e);
+    showToast('บันทึกรูปขึ้น Supabase ไม่สำเร็จ (' + e.message + ')');
+    return false;
+  }
+  redrawPhotos(); showToast(url && url !== HIDDEN ? 'บันทึกรูปแล้ว' : 'ลบรูปแล้ว'); return true;
+}
+const HIDDEN = '-';   // site photo removed from this project (source site is not touched)
+const hasOwn = key => !!myPhotos[key] && myPhotos[key] !== HIDDEN;
+const shownPhoto = key => myPhotos[key] === HIDDEN ? '' : (myPhotos[key] || photos.get(key) || '');
+function photoTools(key){
+  const k = escapeAttr(key);
+  return `<div class="ptools"><button type="button" class="btn small" data-key="${k}" onclick="pickPhoto(this.dataset.key)">📷 ${shownPhoto(key) ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}</button>
+    <button type="button" class="btn small" data-key="${k}" onclick="openPaste(this.dataset.key)">📋 วางรูป</button>
+    ${shownPhoto(key) ? `<button type="button" class="btn small danger-outline" data-key="${k}" onclick="removePhoto(this.dataset.key)">🗑 ลบรูป</button>` : ''}</div>`;
+}
+function cabPhotoHtml(c){
+  const u = myPhotos[cabKey(c)];
+  return u ? `<img class="cabphoto" src="${escapeAttr(u)}" alt="รูปตู้ ${escapeAttr(c)}">` : '';
+}
+async function removePhoto(key){
+  if(!canEdit || !(await askConfirm('ลบรูปนี้?'))) return;
+  // deleting an upload falls back to the site photo; deleting the site photo hides it
+  setMyPhoto(key, hasOwn(key) ? undefined : HIDDEN);
+}
+function pickPhoto(key){
+  if(!canEdit) return;
+  const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+  input.onchange = () => { if(input.files[0]) openCrop(key, input.files[0]); };
+  input.click();
+}
+let cropKey = null, cropSrc = null, box = {x:0,y:0,w:1,h:1};
+function openCrop(key, file){
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const r = Math.min(1, 1600 / Math.max(img.width, img.height));
+    cropSrc = document.createElement('canvas'); cropSrc.width = Math.round(img.width*r) || 1; cropSrc.height = Math.round(img.height*r) || 1;
+    const x = cropSrc.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,cropSrc.width,cropSrc.height); x.drawImage(img,0,0,cropSrc.width,cropSrc.height);
+    URL.revokeObjectURL(url); cropKey = key;
+    document.getElementById('cropModal').classList.add('show');
+    drawCrop(); resetCrop();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); showToast('เปิดไฟล์รูปนี้ไม่ได้'); };
+  img.src = url;
+}
+/* ---------------- paste a picture (Ctrl+V) ---------------- */
+let pasteKey = null;
+function openPaste(key){
+  if(!canEdit) return;
+  pasteKey = key;
+  const b = document.getElementById('pasteBox'); b.value = '';
+  document.getElementById('pasteModal').classList.add('show'); b.focus();
+}
+function closePaste(){ pasteKey = null; document.getElementById('pasteModal').classList.remove('show'); }
+// image link (or <img> copied as HTML): only works when the source site allows other pages to read it
+function openCropUrl(key, src){
+  const fail = () => showToast('ดึงรูปจากลิงก์ไม่ได้ ให้คลิกขวาที่รูป แล้วเลือก "คัดลอกรูปภาพ"');
+  fetch(src).then(r => { if(!r.ok) throw 0; return r.blob(); })
+    .then(b => { if(!b.type.startsWith('image/')) throw 0; closePaste(); openCrop(key, b); })
+    .catch(fail);
+}
+document.addEventListener('paste', e => {
+  const cd = e.clipboardData;
+  if(!canEdit || !cd) return;
+  const item = Array.from(cd.items || []).find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  const file = item && item.getAsFile();
+  const text = (cd.getData('text/plain') || '').trim();
+  const cropping = document.getElementById('cropModal').classList.contains('show');
+  let key = cropping ? cropKey : pasteKey;
+  if(!key){
+    // no paste window open: leave normal text pasting alone
+    if(!file || (text && e.target.closest && e.target.closest('input,textarea'))) return;
+    const shown = Array.from(document.querySelectorAll('.ptools button:first-child')).filter(b => b.getClientRects().length);
+    const hovered = shown.filter(b => b.closest('.ptools').parentElement.matches(':hover'));
+    const keys = [...new Set((hovered.length ? hovered : shown).map(b => b.dataset.key))];
+    if(keys.length !== 1){ showToast('กดปุ่ม "📋 วางรูป" ที่รายการที่ต้องการก่อน'); return; }
+    key = keys[0];
+  }
+  e.preventDefault();
+  if(file){ closePaste(); openCrop(key, file); return; }
+  const html = cd.getData('text/html');
+  const img = html && new DOMParser().parseFromString(html, 'text/html').querySelector('img[src]');
+  const src = img ? img.getAttribute('src') : text;
+  if(/^(https?:\/\/|data:image\/)/i.test(src)) openCropUrl(key, src);
+  else showToast('ในคลิปบอร์ดไม่มีรูป ให้คัดลอกรูปก่อน');
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && pasteKey) closePaste(); });
+function drawCrop(){
+  const c = document.getElementById('cropCanvas');
+  const r = Math.min((innerWidth-72)/cropSrc.width, (innerHeight-190)/cropSrc.height, 1);
+  c.width = cropSrc.width; c.height = cropSrc.height;
+  c.style.width = cropSrc.width*r + 'px'; c.style.height = cropSrc.height*r + 'px';
+  c.getContext('2d').drawImage(cropSrc,0,0);
+}
+function showBox(){
+  const st = document.getElementById('cropBox').style;
+  st.left = box.x*100+'%'; st.top = box.y*100+'%'; st.width = box.w*100+'%'; st.height = box.h*100+'%';
+}
+function resetCrop(){ box = {x:0,y:0,w:1,h:1}; showBox(); }
+function rotateCrop(){
+  const c = document.createElement('canvas'); c.width = cropSrc.height; c.height = cropSrc.width;
+  const x = c.getContext('2d'); x.translate(c.width,0); x.rotate(Math.PI/2); x.drawImage(cropSrc,0,0);
+  cropSrc = c; drawCrop(); resetCrop();
+}
+function closeCrop(){ document.getElementById('cropModal').classList.remove('show'); cropSrc = null; }
+async function saveCrop(){
+  const sx = box.x*cropSrc.width, sy = box.y*cropSrc.height, sw = box.w*cropSrc.width, sh = box.h*cropSrc.height;
+  const r = Math.min(1, 600 / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw*r)); c.height = Math.max(1, Math.round(sh*r));
+  c.getContext('2d').drawImage(cropSrc, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  if(await setMyPhoto(cropKey, c.toDataURL('image/jpeg', 0.75))) closeCrop();
+}
+(function initCrop(){
+  const el = document.getElementById('cropBox'), stage = document.getElementById('cropStage');
+  ['nw','n','ne','e','se','s','sw','w'].forEach(d => {
+    const h = document.createElement('i'); h.dataset.d = d; h.style.cursor = d + '-resize';
+    h.style.left = d.includes('w') ? '0' : d.includes('e') ? '100%' : '50%';
+    h.style.top = d.includes('n') ? '0' : d.includes('s') ? '100%' : '50%';
+    el.appendChild(h);
+  });
+  let drag = null;
+  const clamp = (v,a,b) => Math.min(b, Math.max(a, v)), MIN = 0.05;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    drag = {d: e.target.dataset.d || '', px: e.clientX, py: e.clientY, b: Object.assign({}, box)};
+  });
+  el.addEventListener('pointermove', e => {
+    if(!drag) return;
+    const rc = stage.getBoundingClientRect(), dx = (e.clientX-drag.px)/rc.width, dy = (e.clientY-drag.py)/rc.height, b = drag.b, d = drag.d;
+    if(!d){ box = {x: clamp(b.x+dx,0,1-b.w), y: clamp(b.y+dy,0,1-b.h), w: b.w, h: b.h}; }
+    else{
+      let l = b.x, t = b.y, r = b.x+b.w, bt = b.y+b.h;
+      if(d.includes('w')) l = clamp(l+dx, 0, r-MIN);
+      if(d.includes('e')) r = clamp(r+dx, l+MIN, 1);
+      if(d.includes('n')) t = clamp(t+dy, 0, bt-MIN);
+      if(d.includes('s')) bt = clamp(bt+dy, t+MIN, 1);
+      box = {x:l, y:t, w:r-l, h:bt-t};
+    }
+    showBox();
+  });
+  ['pointerup','pointercancel'].forEach(n => el.addEventListener(n, () => drag = null));
+})();
+
+/* ---------------- photos from Tool & Material Visual Dictionary (read only) ---------------- */
+const PHOTO_API = 'https://ibjdxxauuysmabnlisxa.supabase.co/rest/v1/item-photo?select=code,photo_url&order=created_at.desc';
+const PHOTO_KEY = 'sb_publishable_hHGgu-a_uk3fJnF2H-lmSA_U9YOZiQa';   // publishable (public) key
+const photos = new Map();
+const photoCode = c => String(c || '').trim().toUpperCase();
+function photoHtml(code, cls){
+  const u = shownPhoto(photoCode(code));
+  return u ? `<img class="mphoto ${cls||''}" src="${escapeAttr(u)}" alt="รูปวัสดุ ${escapeAttr(code)}" loading="lazy" onerror="this.remove()">` : '';
+}
+async function loadPhotos(){
+  try{
+    const res = await fetch(PHOTO_API, {headers:{apikey: PHOTO_KEY}});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    (await res.json()).forEach(r => {
+      const c = photoCode(r.code);
+      if(c && /^https:\/\//.test(r.photo_url || '') && !photos.has(c)) photos.set(c, r.photo_url);
+    });
+    renderMaterialList();
+    if(currentCode) renderResult(currentCode);
+    else if(selectedCab) pickCabinet(selectedCab);
+  }catch(e){
+    console.warn('โหลดรูปวัสดุไม่สำเร็จ', e);
+    showToast('โหลดรูปวัสดุไม่สำเร็จ');
+  }
 }
 
 function byCode(code){ return materials.find(m => m.code === code); }
@@ -1073,7 +1376,7 @@ function renderSuggestions(){
   if(!currentSuggestions.length){ suggBox.classList.remove('show'); suggBox.innerHTML=''; return; }
   suggBox.innerHTML = currentSuggestions.map((m, i) => {
     return `<div class="sugg-item ${i===activeSuggestionIdx?'active':''}" data-code="${escapeAttr(m.code)}">
-      <span class="sugg-name">${escapeHtml(m.name)}</span>
+      ${photoHtml(m.code)}<span class="sugg-name">${escapeHtml(m.name)}</span>
       <span class="sugg-code">${escapeHtml(m.code)}</span>
     </div>`;
   }).join('');
@@ -1117,10 +1420,11 @@ function pickCabinet(c){
   const codes = Array.from(new Set(bom.filter(b => b.ctype === c).map(b => b.material)));
   const list = codes.map(cd => byCode(cd)).filter(Boolean);
   document.getElementById('cabResult').innerHTML = `
-    <div class="spec"><div class="spec-title">${escapeHtml(CABINET_NAMES[c] || c)}</div>
+    <div class="spec">${cabPhotoHtml(c)}<div class="spec-title">${escapeHtml(CABINET_NAMES[c] || c)}</div>
       <div class="spec-name mono">${escapeHtml(c)}</div>
-      <div class="spec-meta"><span class="badge type">ใช้วัสดุไฟฟ้า ${list.length} รายการ</span></div></div>
-    <div class="cab-result-list">${list.map(m => `<button type="button" data-code="${escapeAttr(m.code)}"><span class="nm">${escapeHtml(m.name)}</span><span class="cd">${escapeHtml(m.code)}</span></button>`).join('') || '<div class="empty-note">ยังไม่มีวัสดุไฟฟ้าของตู้นี้</div>'}</div>`;
+      <div class="spec-meta"><span class="badge type">ใช้วัสดุไฟฟ้า ${list.length} รายการ</span></div><button type="button" class="btn small primary" id="cabExportBtn" style="margin-top:12px">⬇️ ส่งออก Excel</button>${photoTools(cabKey(c))}</div>
+    <div class="cab-result-list">${list.map(m => `<button type="button" data-code="${escapeAttr(m.code)}">${photoHtml(m.code)}<span class="nm">${escapeHtml(m.name)}</span><span class="cd">${escapeHtml(m.code)}</span></button>`).join('') || '<div class="empty-note">ยังไม่มีวัสดุไฟฟ้าของตู้นี้</div>'}</div>`;
+  document.getElementById('cabExportBtn').addEventListener('click', () => exportExcel(list, c));
   document.querySelectorAll('#cabResult .cab-result-list button').forEach(b => b.addEventListener('click', () => selectMaterial(b.dataset.code)));
   renderSearchCabChips();
   document.getElementById('cabResult').scrollIntoView({behavior:'smooth', block:'nearest'});
@@ -1142,6 +1446,8 @@ function renderResult(code){
     <div class="spec-meta">
       <span class="badge type">หน่วย: ${escapeHtml(m.unit||'-')}</span>
     </div>
+    ${photoHtml(m.code,'big')}
+    ${photoTools(photoCode(m.code))}
   `;
 
   const usage = materialUsage(code);
@@ -1238,11 +1544,12 @@ function renderHome(){
     <div class="stat"><div class="n">${counts.filter(n => n > 0).length}</div><div class="l">ตู้ที่มีวัสดุไฟฟ้า</div></div>
     <div class="stat"><div class="n">${materials.length}</div><div class="l">วัสดุไฟฟ้าทั้งหมด</div></div>`;
   document.getElementById('cabGrid').innerHTML = CABINET_TYPES.map((c, i) => `
-    <button type="button" class="cab-card" data-cab="${escapeAttr(c)}">
+    <div class="cab-wrap"><button type="button" class="cab-card" data-cab="${escapeAttr(c)}">
+      ${cabPhotoHtml(c)}
       <div class="cc-code">${escapeHtml(c)}</div>
       <div class="cc-name">${escapeHtml(CABINET_NAMES[c] || c)}</div>
       <span class="cc-count${counts[i] ? '' : ' none'}">${counts[i] ? 'วัสดุไฟฟ้า ' + counts[i] + ' รายการ' : 'ยังไม่มีวัสดุไฟฟ้า'}</span>
-    </button>`).join('');
+    </button></div>`).join('');
   document.querySelectorAll('#cabGrid .cab-card').forEach(btn => {
     btn.addEventListener('click', () => {
       document.getElementById('listCabinetFilter').value = btn.dataset.cab;
@@ -1322,24 +1629,62 @@ document.querySelectorAll('.mtable thead th').forEach(th => {
   });
 });
 
-function renderMaterialList(){
+function filteredMaterials(){
   const q = (document.getElementById('listSearch').value||'').trim().toLowerCase();
-
   const cabF = document.getElementById('listCabinetFilter').value;
-  let rows = materials.filter(m => {
+  return sortRows(materials.filter(m => {
     if(cabF && !bom.some(b => b.material === m.code && b.ctype === cabF)) return false;
     if(q && !(m.code.toLowerCase().includes(q) || m.name.toLowerCase().includes(q))) return false;
     return true;
-  });
+  }));
+}
 
-  rows = sortRows(rows);
+/* ---------------- export to Excel (CSV) ---------------- */
+function csvCell(v){
+  let t = String(v ?? '');
+  if(/^[=+\-@\t\r]/.test(t)) t = "'" + t;   // กัน Excel ตีความเป็นสูตร
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+function exportExcel(list, cab){
+  if(!list.length){ showToast('ไม่มีรายการให้ส่งออก'); return; }
+  const out = [['รหัสตู้','ชื่อประเภทตู้','ตู้ (Product)','รหัสวัสดุ','ชื่อวัสดุ','จำนวน','หน่วย']];
+  const add = (c, b, m) => out.push([c, c ? (CABINET_NAMES[c] || c) : '', b ? b.product : '', m.code, m.name, b ? (b.qty ?? '') : '', (b && b.unit) || m.unit || '']);
+  const used = new Set();
+  const types = cab ? [cab] : Array.from(new Set([...CABINET_TYPES, ...bom.map(b => b.ctype || '')]));
+  types.forEach(c => list.forEach(m => {
+    bom.filter(b => b.material === m.code && (b.ctype || '') === c).forEach(b => { add(c, b, m); used.add(m.code); });
+  }));
+  if(!cab) list.filter(m => !used.has(m.code)).forEach(m => add('', null, m));
+  // ใส่ BOM (\uFEFF) เพื่อให้ Excel อ่านภาษาไทยถูกต้อง
+  const blob = new Blob(['\uFEFF' + out.map(r => r.map(csvCell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `วัสดุ_${(cab || 'ทุกตู้').replace(/[\\/:*?"<>|]/g,'-')}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast(`ส่งออกแล้ว ${out.length - 1} แถว`);
+}
+function exportList(){ exportExcel(filteredMaterials(), document.getElementById('listCabinetFilter').value); }
+
+function renderMaterialList(){
+  const cabF = document.getElementById('listCabinetFilter').value;
+  const rows = filteredMaterials();
   updateSortHeaders();
+
+  let head = document.getElementById('listCabHead');
+  if(!head){
+    head = document.createElement('div'); head.id = 'listCabHead';
+    document.getElementById('listBody').before(head);
+  }
+  head.innerHTML = cabF ? `<div class="spec" style="margin-bottom:10px"><div class="spec-title">${escapeHtml(CABINET_NAMES[cabF] || cabF)}</div>${cabPhotoHtml(cabF)}${photoTools(cabKey(cabF))}</div>` : '';
 
   document.getElementById('listSummary').textContent = `แสดง ${rows.length} จาก ${materials.length} รายการ`;
 
   document.getElementById('listBody').innerHTML = rows.map(m => {
     const count = usageCountFor(m.code);
     return `<div class="mrow" data-code="${escapeAttr(m.code)}">
+      ${photoHtml(m.code)}
       <div class="mmain">
         <div class="mname2">${escapeHtml(m.name)}</div>
         <div class="mmeta">
@@ -1384,26 +1729,9 @@ refreshCabinetSelects();
 document.getElementById('listCabinetFilter').addEventListener('change', renderMaterialList);
 
 /* ---------------- auth ---------------- */
-const ADMIN_USER = 'admin';
-const ADMIN_DEFAULT_HASH = 'ab54483911fa1539f7b9c64a0aa075d826c10dba70b13640954091bade653e83'; // รหัสผ่านเริ่มต้นของ Admin (เปลี่ยนได้ในหน้า Admin)
-const ADMIN_KEY = 'elec_admin_v1';
 const SESSION_KEY = 'elec_session_v1';
 let session = null, failCount = 0, lockUntil = 0;
 
-async function sha256(s){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('elec-salt|'+s));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function adminHash(){
-  try{ const r = await window.storage.get(ADMIN_KEY, true); if(r && r.value) return r.value; }catch(e){}
-  return null;
-}
-async function checkAdminPw(pw){
-  const h = await sha256(pw);
-  const saved = await adminHash();
-  if(saved) return h === saved;
-  return h === ADMIN_DEFAULT_HASH;
-}
 function lgErr(m){ document.getElementById('lg-err').textContent = m || ''; }
 function lgTab(p){
   document.querySelectorAll('.lg-tab').forEach(b=>b.classList.toggle('active', b.dataset.p===p));
@@ -1431,27 +1759,41 @@ function loginGuest(){
   const name = document.getElementById('lg-gname').value.trim().slice(0,40);
   session = {role:'guest', name}; saveSession(); lgErr(''); enterApp();
 }
+async function sbPasswordGrant(email, password){
+  const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
+    method:'POST', headers:{apikey: SB_KEY, 'Content-Type':'application/json'},
+    body: JSON.stringify({email, password})
+  });
+  if(!r.ok) return null;
+  return await r.json();
+}
 async function loginAdmin(){
   const now = Date.now();
   if(now < lockUntil){ lgErr('ลองผิดหลายครั้ง กรุณารอ ' + Math.ceil((lockUntil-now)/1000) + ' วินาที'); return; }
   const u = document.getElementById('lg-user').value.trim();
   const p = document.getElementById('lg-pass').value;
-  if(!u || !p){ lgErr('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'); return; }
-  if(!(window.crypto && crypto.subtle)){ lgErr('เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส (ต้องเปิดผ่าน https)'); return; }
-  let ok = false;
-  try{ ok = (u === ADMIN_USER) && await checkAdminPw(p); }catch(e){ ok = false; }
-  if(ok){
+  if(!u || !p){ lgErr('กรุณากรอกอีเมลและรหัสผ่าน'); return; }
+  let d = null;
+  try{ d = await sbPasswordGrant(u, p); }catch(e){ lgErr('เชื่อมต่อ Supabase ไม่ได้'); return; }
+  if(d && d.access_token){
     failCount = 0; document.getElementById('lg-pass').value='';
-    session = {role:'admin', name:'Admin'}; saveSession(); lgErr(''); enterApp();
+    session = {role:'admin', name:'Admin'};
+    sbSetSession(d, u);
+    saveSession(); lgErr(''); enterApp();
+    refreshLatest();
   } else {
     failCount++;
     if(failCount >= 5){ lockUntil = Date.now() + 30000; failCount = 0; lgErr('ลองผิดครบ 5 ครั้ง ล็อคชั่วคราว 30 วินาที'); }
-    else lgErr('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    else lgErr('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
   }
+}
+function sessionExpired(){
+  if(!session || session.role !== 'admin') return;
+  logout(); lgTab('admin'); lgErr('เซสชันหมดอายุ กรุณาล็อกอินใหม่');
 }
 function logout(){
   try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
-  session = null; canEdit = false; applyPermission();
+  sbSession = null; session = null; canEdit = false; applyPermission();
   ['whoChip','logoutBtn','pwBtn'].forEach(id=>document.getElementById(id).style.display='none');
   document.querySelectorAll('.form-panel.show').forEach(f=>f.classList.remove('show'));
   document.body.classList.add('locked');
@@ -1463,11 +1805,20 @@ function closePwModal(){ document.getElementById('pwModal').classList.remove('sh
 async function submitPw(){
   const e = document.getElementById('pw-err');
   const o = document.getElementById('pw-old').value, n = document.getElementById('pw-new').value, n2 = document.getElementById('pw-new2').value;
-  if(!canEdit) return;
-  if(!(await checkAdminPw(o))){ e.textContent='รหัสผ่านปัจจุบันไม่ถูกต้อง'; return; }
+  if(!canEdit || !sbSession) return;
+  let d = null;
+  try{ d = await sbPasswordGrant(sbSession.email, o); }catch(x){}
+  if(!d || !d.access_token){ e.textContent='รหัสผ่านปัจจุบันไม่ถูกต้อง'; return; }
   if(n.length < 8){ e.textContent='รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร'; return; }
   if(n !== n2){ e.textContent='รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
-  await window.storage.set(ADMIN_KEY, await sha256(n), true);
+  sbSetSession(d);
+  try{
+    const r = await fetch(`${SB_URL}/auth/v1/user`, {
+      method:'PUT', headers:{...(await sbHeaders()), 'Content-Type':'application/json'},
+      body: JSON.stringify({password: n})
+    });
+    if(!r.ok){ const j = await r.json().catch(()=>({})); e.textContent = j.msg || j.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ'; return; }
+  }catch(x){ e.textContent='เชื่อมต่อ Supabase ไม่ได้'; return; }
   closePwModal(); showToast('เปลี่ยนรหัสผ่านเรียบร้อย');
 }
 function applyPermission(){ document.body.classList.toggle('readonly', !canEdit); }
@@ -1476,6 +1827,7 @@ function anyFormOpen(){ return !!document.querySelector('.form-panel.show'); }
 async function refreshLatest(){
   if(anyFormOpen()) return;
   await loadState();
+  await loadMyPhotos();
   refreshCabinetSelects();
   renderHome();
   renderMaterialList();
@@ -1484,15 +1836,18 @@ async function refreshLatest(){
 
 (async function init(){
   canEdit = false; applyPermission();
+  try{ const s0 = JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null'); if(s0 && s0.role==='admin' && s0.auth && s0.auth.refresh_token) sbSession = s0.auth; }catch(e){}
   await loadState();
+  await loadMyPhotos();
   refreshCabinetSelects();
   renderHome();
   renderMaterialList();
+  loadPhotos();
   document.getElementById('lg-pass').addEventListener('keydown', ev=>{ if(ev.key==='Enter') loginAdmin(); });
   document.getElementById('lg-user').addEventListener('keydown', ev=>{ if(ev.key==='Enter') loginAdmin(); });
   document.getElementById('lg-gname').addEventListener('keydown', ev=>{ if(ev.key==='Enter') loginGuest(); });
   // restore session (this tab only)
-  try{ const s = JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null'); if(s && (s.role==='admin'||s.role==='guest')){ session = s; enterApp(); } }catch(e){}
+  try{ const s = JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null'); if(s && ((s.role==='admin' && s.auth && sbSession) || s.role==='guest')){ session = s; enterApp(); } }catch(e){}
   document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshLatest(); });
   setInterval(() => { if(!document.hidden) refreshLatest(); }, 30000);
 })();
