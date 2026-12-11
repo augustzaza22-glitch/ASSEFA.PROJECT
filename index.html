@@ -6,471 +6,115 @@
 <title>ค้นหาวัสดุ — ใช้ในตู้อะไรได้บ้าง</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#F3F4F1;
-  --surface:#FFFFFF;
-  --ink:#1B2129;
-  --ink-soft:#5B6572;
-  --steel:#173147;
-  --steel-2:#0E2233;
-  --line:#DBE1E6;
-  --ok:#1E7A4C;
-  --ok-bg:#E3F5EC;
-  --warn:#B8721E;
-  --warn-bg:#FBEEDD;
-  --danger:#B0392C;
-  --danger-bg:#FBE7E4;
-  --plate-shadow: 0 18px 34px -22px rgba(14,34,51,0.55);
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{
-  background:var(--bg);
-  color:var(--ink);
-  font-family:'IBM Plex Sans Thai','IBM Plex Sans',sans-serif;
-  -webkit-font-smoothing:antialiased;
-  padding-bottom:60px;
-}
-.mono{font-family:'IBM Plex Mono',monospace}
-.display{font-family:'Oswald',sans-serif}
-
-/* ---------- top bar ---------- */
-.topbar{
-  background:var(--steel-2);
-  color:#EDF2F5;
-  padding:16px 20px;
-}
-.topbar-inner{
-  max-width:760px;margin:0 auto;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-}
-.topbar h1{
-  font-family:'Oswald',sans-serif;
-  font-weight:600;
-  font-size:17px;
-  letter-spacing:.2px;
-  margin:0;
-}
-.topbar .sub{
-  font-size:12px;color:#9FB2BF;margin-top:2px;
-}
-.topbar .tag{
-  font-size:11px;background:#1E3D55;color:#BFD4E1;
-  padding:5px 10px;border-radius:20px;border:1px solid #2C5470;
-  white-space:nowrap;
-}
-
-main{max-width:760px;margin:0 auto;padding:0 18px}
-
-/* ---------- hero search plate ---------- */
-.plate{
-  margin-top:26px;
-  background:linear-gradient(180deg,var(--steel) 0%, var(--steel-2) 100%);
-  border-radius:10px;
-  padding:26px 22px 22px;
-  box-shadow:var(--plate-shadow);
-  position:relative;
-  border:1px solid #0A1B29;
-}
-.plate::before{
-  content:"";
-  position:absolute;inset:6px;
-  border:1px solid rgba(255,255,255,0.08);
-  border-radius:6px;
-  pointer-events:none;
-}
-.plate-label{
-  font-size:11px;color:#8FA8B8;letter-spacing:.4px;margin-bottom:10px;
-}
-.search-row{position:relative}
-#searchInput{
-  width:100%;
-  background:#0E2233;
-  border:1.5px solid #2B4A61;
-  color:#F2F6F8;
-  font-family:'Oswald',sans-serif;
-  font-weight:500;
-  font-size:clamp(20px,5vw,28px);
-  padding:16px 48px 16px 16px;
-  border-radius:7px;
-  outline:none;
-  letter-spacing:.5px;
-}
-#searchInput::placeholder{color:#5B7D93;font-weight:400}
-#searchInput:focus{border-color:#5EA0C7;box-shadow:0 0 0 3px rgba(94,160,199,0.25)}
-.search-row .scan-icon{
-  position:absolute;right:14px;top:50%;transform:translateY(-50%);
-  color:#5B7D93;font-size:20px;pointer-events:none;
-}
-.hint{font-size:12px;color:#8FA8B8;margin-top:10px;line-height:1.6}
-
-/* suggestions dropdown */
-#suggestions{
-  margin-top:8px;
-  background:#0E2233;
-  border-radius:7px;
-  overflow:hidden;
-  border:1px solid #2B4A61;
-  display:none;
-}
-#suggestions.show{display:block}
-.sugg-item{
-  padding:11px 14px;
-  cursor:pointer;
-  border-bottom:1px solid #1C3547;
-  display:flex;justify-content:space-between;align-items:center;gap:10px;
-}
-.sugg-item:last-child{border-bottom:none}
-.sugg-item:hover,.sugg-item.active{background:#173147}
-.sugg-code{font-family:'IBM Plex Mono',monospace;color:#EAF3F8;font-size:13.5px;font-weight:600}
-.sugg-name{color:#EAF3F8;font-size:13px;flex:1;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-.sugg-code{color:#9FB2BF !important;font-size:12px !important;font-weight:500 !important;flex:none;margin-left:10px}
-.sugg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-
-/* ---------- quick chips ---------- */
-.quick{margin-top:22px}
-.quick-title{font-size:12.5px;color:var(--ink-soft);margin-bottom:9px;font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:7px}
-.chip{
-  font-family:'IBM Plex Mono',monospace;
-  font-size:12px;
-  padding:6px 10px;
-  border-radius:5px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  cursor:pointer;
-  display:flex;align-items:center;gap:6px;
-  transition:border-color .12s;
-}
-.chip:hover{border-color:#9AA7B0}
-.chip .dot{width:7px;height:7px;border-radius:50%}
-.chip.empty{color:var(--ink-soft);font-family:'IBM Plex Sans Thai';cursor:default}
-.chip.empty:hover{border-color:var(--line)}
-
-/* ---------- result ---------- */
-#result{margin-top:24px;display:none}
-#result.show{display:block;animation:rise .28s ease}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-
-.spec{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:20px;
-}
-.spec-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
-.spec-code{
-  font-family:'Oswald',sans-serif;font-weight:600;
-  font-size:clamp(22px,5vw,30px);
-  color:var(--steel);letter-spacing:.3px;
-  word-break:break-all;
-}
-.spec-name{color:var(--ink-soft);font-size:13.5px;margin-top:4px;line-height:1.5}
-.spec-title{font-weight:600;font-size:clamp(17px,4vw,21px);color:var(--steel);line-height:1.4}
-.badge{
-  font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:20px;white-space:nowrap;
-}
-.badge.ok{background:var(--ok-bg);color:var(--ok)}
-.badge.warn{background:var(--warn-bg);color:var(--warn)}
-.badge.danger{background:var(--danger-bg);color:var(--danger)}
-.badge.type{background:#EEF1F3;color:#4C5866}
-
-.spec-meta{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-
-.stock-grid{
-  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;
-}
-.stock-box{
-  border:1px solid var(--line);border-radius:7px;padding:12px 14px;background:#FAFBFA;
-}
-.stock-box label{display:block;font-size:11px;color:var(--ink-soft);margin-bottom:6px;font-weight:600}
-.stock-box input{
-  width:100%;border:none;background:transparent;
-  font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;color:var(--ink);
-  padding:0;outline:none;
-}
-.stock-box .unit{font-size:11px;color:var(--ink-soft);margin-left:4px}
-.stock-box:focus-within{border-color:#9AA7B0}
-
-.save-note{font-size:11px;color:var(--ink-soft);margin-top:8px;min-height:14px}
-.save-note.saved{color:var(--ok)}
-
-/* usage table */
-.usage-head{
-  display:flex;justify-content:space-between;align-items:baseline;
-  margin-top:26px;margin-bottom:10px;
-}
-.usage-head h2{font-size:14px;margin:0;font-weight:600}
-.usage-head .count{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink-soft)}
-
-.utable{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.utable th{
-  text-align:left;font-size:11px;color:var(--ink-soft);font-weight:600;
-  padding:9px 12px;background:#F6F7F6;border-bottom:1px solid var(--line);
-}
-.utable td{padding:11px 12px;border-bottom:1px solid #EEF0F1;vertical-align:middle}
-.utable tr:last-child td{border-bottom:none}
-.utable td.num{font-family:'IBM Plex Mono',monospace;text-align:right}
-.utable td.prod{font-family:'IBM Plex Mono',monospace;text-align:right;font-weight:600}
-.utable td.prod.ok{color:var(--ok)}
-.utable td.prod.warn{color:var(--warn)}
-.utable td.prod.danger{color:var(--danger)}
-.utable .pname{font-weight:500}
-
-.empty-note{
-  text-align:center;color:var(--ink-soft);font-size:13px;padding:26px 10px;
-}
-
-.footer-note{
-  margin-top:30px;font-size:11.5px;color:#8B94A0;line-height:1.7;text-align:center;
-}
-.footer-note button{
-  background:none;border:none;color:#8B94A0;text-decoration:underline;cursor:pointer;font-size:11.5px;padding:0;
-}
-
-@media(max-width:480px){
-  .stock-grid{grid-template-columns:1fr 1fr}
-  .utable th:nth-child(2), .utable td:nth-child(2){display:table-cell}
-}
-
-/* ---------- tabs ---------- */
-.tabbar{
-  max-width:760px;margin:16px auto 0;padding:0 18px;
-  display:flex;gap:6px;
-}
-.tabbtn{
-  font-family:'IBM Plex Sans Thai',sans-serif;
-  font-size:13px;font-weight:600;
-  padding:9px 16px;border-radius:7px 7px 0 0;
-  border:1px solid var(--line);border-bottom:none;
-  background:#EBEDEA;color:var(--ink-soft);
-  cursor:pointer;
-}
-.tabbtn.active{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.tabpanel{display:none}
-.tabpanel.active{display:block}
-
-/* ---------- flow v2: permissions, add button, toast, cabinet picker ---------- */
-body.readonly .edit-only,body.readonly .actions-th,body.readonly td.mactions,body.readonly .uactions,body.readonly .form-panel{display:none !important}
-.btn.add{background:var(--ok);color:#fff;border-color:var(--ok)}
-.btn.add:hover{background:#176a40}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--steel-2);color:#fff;font-size:13px;padding:10px 18px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:1100;opacity:0;pointer-events:none;transition:opacity .2s}
-.toast.show{opacity:1}
-.chip.on{background:var(--steel);color:#fff;border-color:var(--steel)}
-.cabgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;padding:10px;border:1px solid var(--line);border-radius:7px;background:#FAFBFA;max-height:220px;overflow:auto}
-.cabgrid label{display:flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:var(--ink);margin:0;cursor:pointer}
-.cabgrid input{width:auto}
-.cab-actions{display:flex;gap:6px;margin-top:8px}
-.cab-result-list{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.cab-result-list button{display:flex;gap:12px;align-items:baseline;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid #EEF0F1;background:transparent;padding:11px 14px;cursor:pointer;font-family:inherit;color:inherit}
-.cab-result-list button:last-child{border-bottom:0}
-.cab-result-list button:hover{background:#F7F9F7}
-.cab-result-list .nm{font-size:13px}
-.cab-result-list .cd{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);white-space:nowrap}
-
-/* ---------- home / cabinets overview ---------- */
-.home-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:14px 16px}
-.stat .n{font-family:'Oswald',sans-serif;font-weight:600;font-size:28px;color:var(--steel);line-height:1.1}
-.stat .l{font-size:11.5px;color:var(--ink-soft);margin-top:4px}
-.home-title{font-size:13px;font-weight:600;margin:24px 0 10px}
-.cab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.cab-card{
-  text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:9px;
-  padding:14px 16px;cursor:pointer;font-family:inherit;color:inherit;
-  transition:border-color .12s, box-shadow .12s;
-}
-.cab-card:hover{border-color:#9AA7B0;box-shadow:0 8px 18px -14px rgba(14,34,51,.6)}
-.cab-card .cc-code{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--steel);word-break:break-all}
-.cab-card .cc-name{font-size:13px;margin-top:4px;line-height:1.45;min-height:38px}
-.cab-card .cc-count{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--ok-bg);color:var(--ok)}
-.cab-card .cc-count.none{background:#EEF1F3;color:var(--ink-soft);font-weight:500}
-@media(max-width:480px){.home-stats{grid-template-columns:1fr 1fr 1fr}.stat .n{font-size:22px}}
-
-/* ---------- all-materials list ---------- */
-.listbar{
-  display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;
-}
-.listbar input[type=text]{
-  flex:1;min-width:180px;
-  padding:10px 12px;border:1px solid var(--line);border-radius:7px;
-  font-family:'IBM Plex Sans Thai',sans-serif;font-size:13.5px;background:var(--surface);outline:none;
-}
-.listbar input[type=text]:focus{border-color:#9AA7B0}
-.listbar select{
-  padding:10px 12px;border:1px solid var(--line);border-radius:7px;
-  font-family:'IBM Plex Sans Thai',sans-serif;font-size:13.5px;background:var(--surface);outline:none;
-}
-.list-summary{
-  font-size:12px;color:var(--ink-soft);margin:12px 2px;font-family:'IBM Plex Mono',monospace;
-}
-.list-wrap{
-  border:1px solid var(--line);border-radius:8px;background:var(--surface);
-}
-.mlist .mrow{
-  display:flex;align-items:center;gap:12px;padding:12px 14px;
-  border-bottom:1px solid #EEF0F1;cursor:pointer;
-}
-.mlist .mrow:last-child{border-bottom:none}
-.mlist .mrow:hover{background:#F7F9F7}
-.mlist .mmain{flex:1;min-width:0}
-.mlist .mname2{font-size:13.5px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
-.mlist .mmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:5px}
-.mlist .mcode2{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11.5px;color:var(--ink-soft);overflow-wrap:anywhere}
-.mlist .chip{font-size:11px;padding:2px 8px;border-radius:20px;background:#EEF1F3;color:var(--ink-soft);white-space:nowrap}
-.mlist .chip.use{background:var(--ok-bg);color:var(--ok);font-weight:600}
-.mlist .mactions2{display:flex;gap:6px;flex-shrink:0}
-body.readonly .mactions2{display:none !important}
-@media(max-width:480px){
-  .mlist .mrow{flex-wrap:wrap}
-  .mlist .mactions2{width:100%}
-}
-.mtable{width:100%;border-collapse:collapse;font-size:12.8px}
-.mtable thead th{
-  position:sticky;top:0;background:#F6F7F6;text-align:left;font-size:10.5px;color:var(--ink-soft);
-  font-weight:600;padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap;
-  cursor:pointer;user-select:none;
-}
-.mtable thead th:hover{color:var(--ink)}
-.mtable thead th.sorted{color:var(--steel)}
-.sort-arrow{display:inline-block;width:9px;margin-left:3px;font-size:9px;color:var(--steel)}
-.mtable td{padding:9px 11px;border-bottom:1px solid #EEF0F1;vertical-align:middle}
-.mtable tbody tr{cursor:pointer}
-.mtable tbody tr:hover{background:#F7F9F7}
-.mtable td.mcode{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;white-space:nowrap}
-.mtable td.mname{color:var(--ink);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mtable td.mnum{font-family:'IBM Plex Mono',monospace;text-align:right;white-space:nowrap}
-.mtable td.mtype{white-space:nowrap;font-size:11.5px;color:var(--ink-soft)}
-.status-dot{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
-.status-dot .dot{width:7px;height:7px;border-radius:50%}
-.status-dot.ok{color:var(--ok)}
-.status-dot.warn{color:var(--warn)}
-.status-dot.danger{color:var(--danger)}
-
-@media(max-width:560px){
-  .mtable td.mcode,.mtable th:nth-child(2){display:none}
-}
-
-/* ---------- manage: buttons / action column ---------- */
-.listbar-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;flex-wrap:wrap}
-.btn{
-  font-family:'IBM Plex Sans Thai',sans-serif;font-size:12.5px;font-weight:600;
-  padding:9px 14px;border-radius:7px;border:1px solid var(--line);
-  background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap;
-}
-.btn:hover{border-color:#9AA7B0}
-.btn.primary{background:var(--steel);color:#fff;border-color:var(--steel)}
-.btn.primary:hover{background:var(--steel-2)}
-.btn.small{padding:6px 10px;font-size:11.5px;border-radius:6px}
-.btn.danger-outline{color:var(--danger);border-color:#E7C6C0}
-.btn.danger-outline:hover{background:var(--danger-bg)}
-.mtable td.mactions{white-space:nowrap}
-.mtable td.mactions .btn{margin-right:5px}
-.mtable th.actions-th{width:1%}
-
-/* inline form panel */
-.form-panel{
-  display:none;background:var(--surface);border:1px solid var(--line);border-radius:9px;
-  padding:16px;margin-top:12px;
-}
-.form-panel.show{display:block;animation:rise .2s ease}
-.form-panel h3{margin:0 0 12px;font-size:13.5px;font-weight:600;color:var(--ink)}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.form-grid .full{grid-column:1/-1}
-.form-field label{display:block;font-size:11px;color:var(--ink-soft);margin-bottom:5px;font-weight:600}
-.form-field input[type=text],.form-field input[type=number],.form-field select{
-  width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;
-  font-family:'IBM Plex Sans Thai',sans-serif;font-size:13px;background:#FAFBFA;outline:none;
-}
-.form-field input:focus,.form-field select:focus{border-color:#9AA7B0;background:#fff}
-.form-actions{display:flex;gap:8px;margin-top:14px;align-items:center}
-.form-error{color:var(--danger);font-size:11.5px;margin-top:8px;min-height:14px}
-
-/* usage table row actions */
-.utable td.uactions{white-space:nowrap;text-align:right}
-.utable input.qty-edit{
-  width:78px;border:1px solid var(--line);border-radius:5px;padding:4px 6px;
-  font-family:'IBM Plex Mono',monospace;font-size:12.5px;text-align:right;background:#FAFBFA;outline:none;
-}
-.utable input.qty-edit:focus{border-color:#9AA7B0;background:#fff}
-.usage-head .btn{margin-left:8px}
-
-/* custom confirm dialog (replaces native confirm(), which sandboxed artifact iframes block) */
-.confirm-overlay{
-  display:none;position:fixed;inset:0;background:rgba(20,24,22,.45);
-  align-items:center;justify-content:center;z-index:1000;padding:20px;
-}
-.confirm-overlay.show{display:flex}
-.confirm-box{
-  background:#fff;border-radius:10px;padding:20px;max-width:420px;width:100%;
-  box-shadow:0 12px 40px rgba(0,0,0,.25);
-}
-.confirm-msg{font-size:13.5px;line-height:1.6;color:var(--ink);margin-bottom:16px;white-space:pre-line}
-.confirm-actions{display:flex;justify-content:flex-end;gap:8px}
-
-/* ---------- login gate ---------- */
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#E8EBEB;--surface:#fff;--ink:#16222C;--ink-soft:#586773;--steel:#1B3446;--steel-2:#12232F;--line:#CDD4D7;--volt:#F2C200;--ok:#17704A;--ok-bg:#E1F2E9;--warn:#8F5A10;--warn-bg:#FBEEDD;--danger:#A93226;--danger-bg:#FBE7E4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans Thai',sans-serif;padding-bottom:60px;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+:focus-visible{outline:3px solid var(--volt);outline-offset:2px}
+.mono,.sugg-code,.mcode2,.cd,.cc-code{font-family:'IBM Plex Mono',monospace}
+.topbar{background:var(--steel-2);color:#fff;padding:14px 20px;border-bottom:5px solid var(--volt)}
+.topbar-inner,.tabbar,main{max-width:1040px;margin:0 auto}
+.topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar h1{font-size:20px;margin:0}.topbar .sub{font-size:12.5px;color:#AFC0CB}
+.userchip{display:flex;gap:8px;align-items:center}
+.userchip .who,.userchip button{font-size:12px;color:#E3ECF1;background:none;border:1px solid #466072;border-radius:6px;padding:5px 10px;white-space:nowrap}
+.userchip .who{max-width:150px;overflow:hidden;text-overflow:ellipsis}.userchip .who.admin{background:var(--volt);border-color:var(--volt);color:var(--ink);font-weight:700}
+.userchip button{cursor:pointer}
+.tabbar{display:flex;gap:4px;padding:12px 18px 0;border-bottom:2px solid var(--line)}
+.tabbtn{border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:none;color:var(--ink-soft);font-weight:600;font-size:15px;padding:10px 16px;cursor:pointer}
+.tabbtn.active{color:var(--ink);border-bottom-color:var(--steel)}
+main{padding:0 18px}.tabpanel{display:none}.tabpanel.active{display:block}
+.plate{margin-top:22px;background:var(--steel);color:#fff;border-radius:12px;padding:22px}
+.plate-label{font-size:18px;font-weight:600;margin-bottom:10px}
+.search-row{position:relative}.scan-icon{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--ink-soft);pointer-events:none}
+#searchInput,#homeSearch{width:100%;padding:15px 48px 15px 16px;font-size:18px;border:2px solid #fff;border-radius:8px;background:#fff;color:var(--ink)}
+.hint{font-size:12.5px;color:#BECDD7;margin-top:8px}
+#suggestions{display:none;margin-top:8px;background:#fff;color:var(--ink);border-radius:8px;overflow:hidden}#suggestions.show{display:block}
+.sugg-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.sugg-item:hover,.sugg-item.active{background:#FFF4C2}
+.sugg-name{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.sugg-code{font-size:12px;color:var(--ink-soft)}
+.quick{margin-top:20px}.quick-title,.home-title{font-size:15px;font-weight:700;margin-bottom:10px}
+.chips,.spec-meta,.cab-actions,.ptools,.crop-actions{display:flex;flex-wrap:wrap;gap:8px}.spec-meta,.ptools,.crop-actions{margin-top:12px}
+.quick .chip{font:600 13px 'IBM Plex Mono',monospace;padding:9px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.quick .chip.on{background:var(--steel);border-color:var(--steel);color:#fff}
+#result{display:none;margin-top:20px}#result.show{display:block}
+.spec,.stat,.form-panel,.list-wrap,.cab-result-list{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.spec{padding:18px}.spec-title{font-size:19px;font-weight:700;line-height:1.4}.spec-name{font-size:13px;color:var(--ink-soft);margin-top:4px}
+.badge,.mlist .chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:5px;background:#EDF0F1;color:var(--ink-soft)}
+.usage-head,.listbar-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+.usage-head h2{font-size:16px;margin:0}.count{margin-right:10px;color:var(--ink-soft);font-size:13px}
+.utable{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+.utable th,.utable td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}.utable th{font-size:12px;color:var(--ink-soft)}.utable .uactions{text-align:right}
+.empty-note{text-align:center;color:var(--ink-soft);padding:24px 10px}
+.home-search{margin-top:22px}
+.home-stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:14px}
+.home-stats .stat{background:none;border:0;display:flex;align-items:baseline;gap:7px}
+.stat .n{font:600 22px 'IBM Plex Mono',monospace}.stat .l{font-size:13px;color:var(--ink-soft)}
+/* cabinet doors: nameplate on top, handle on the right */
+.cab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.cab-wrap{display:flex;min-width:0}
+.cab-card{position:relative;width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer;color:var(--ink);background:#F7F8F8;border:2px solid #AEB8BD;border-radius:6px;padding:14px 30px 14px 14px;box-shadow:inset 0 0 0 4px #fff;transition:border-color .12s}
+.cab-card::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:38px;margin-top:-19px;border-radius:3px;background:var(--steel)}
+.cab-card:hover{border-color:var(--steel)}
+.cc-code{background:var(--steel-2);color:#fff;font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:3px;word-break:break-all}
+.cc-name{font-size:14px;font-weight:600;margin:10px 0;flex:1}.cc-count{font-size:12.5px;color:var(--ok);font-weight:600}.cc-count.none{color:var(--ink-soft)}
+.cabphoto{display:block;width:100%;height:150px;object-fit:contain;background:#fff;margin:0 0 10px}
+.listbar{display:flex;flex-wrap:wrap;gap:8px}.listbar input{flex:1;min-width:200px}
+.listbar input,.listbar select,.form-field input,.form-field select,.lg-pane input,#pasteBox{padding:10px 12px;font-size:16px;border:1px solid #AEB8BD;border-radius:7px;background:#fff;color:var(--ink)}
+.list-summary{font-size:13px;color:var(--ink-soft);margin:12px 2px}.list-wrap,.cab-result-list{overflow:hidden}
+.mlist .mrow,.cab-result-list button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink);text-align:left;cursor:pointer}
+.mlist .mrow:hover,.cab-result-list button:hover{background:#FFF9DD}
+.mmain,.cab-result-list .nm{flex:1;min-width:0;overflow-wrap:anywhere}.mmeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:5px}
+.mcode2,.cd{font-size:12px;color:var(--ink-soft)}.mlist .chip.use{background:var(--ok-bg);color:var(--ok)}.mactions2{display:flex;gap:6px}.cab-result-list{margin-top:12px}
+.mphoto{width:52px;height:52px;flex:none;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
+.mphoto.big{display:block;width:100%;max-width:340px;height:240px;margin-top:12px}
+.btn{font-size:13px;font-weight:600;padding:9px 14px;border:1px solid #AEB8BD;border-radius:7px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}.btn:hover{border-color:var(--steel)}
+.btn.small{padding:6px 11px;font-size:12.5px}.btn.primary,.btn.add{background:var(--steel);border-color:var(--steel);color:#fff}.btn.danger-outline{color:var(--danger);border-color:#DDB1AA}
+.form-panel{display:none;padding:16px;margin:12px 0}.form-panel.show{display:block}.form-panel h3{margin:0 0 12px;font-size:15px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.form-grid .full{grid-column:1/-1}
+.form-field label,.lg-pane label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin:8px 0 5px}.form-field input,.form-field select,.lg-pane input{width:100%}
+.form-actions,.confirm-actions{display:flex;gap:8px;margin-top:14px}.confirm-actions{justify-content:flex-end}
+.form-error,.lg-err{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px}.lg-err,.lg-note{text-align:center}
+.cabgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:220px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:7px}
+.form-field .cabgrid label{display:flex;gap:8px;align-items:center;margin:0}.form-field .cabgrid input{width:auto}
+.footer-note{text-align:center;font-size:12px;color:var(--ink-soft);margin-top:32px}
+.confirm-overlay,#pwModal,#cropModal,#pasteModal{display:none;position:fixed;inset:0;align-items:center;justify-content:center;padding:16px;background:rgba(18,35,47,.82);z-index:1000}
+#cropModal{z-index:1050}#pasteModal{z-index:1040}.confirm-overlay.show,#pwModal.show,#cropModal.show,#pasteModal.show,#loginGate.show{display:flex}
+.confirm-box,.crop-panel{background:#fff;border-radius:10px;padding:18px;max-width:420px}.confirm-box{width:100%}.confirm-msg{white-space:pre-line}
+.crop-panel{max-width:100%;text-align:center}#pasteModal .crop-panel{width:100%;max-width:360px}#pasteBox{width:100%;margin-top:10px;padding:28px 10px;border:2px dashed var(--steel)}
+#cropStage{position:relative;display:inline-block;overflow:hidden;line-height:0;touch-action:none;user-select:none}#cropCanvas{display:block}
+#cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move}#cropBox i{position:absolute;width:24px;height:24px;margin:-12px;background:var(--volt);border:2px solid #fff;border-radius:50%}
 body.locked main,body.locked .tabbar{display:none}
-#loginGate{position:fixed;inset:0;z-index:999;background:linear-gradient(180deg,#173147 0%,#0E2233 100%);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
-#loginGate.show{display:flex}
-.lg-card{width:100%;max-width:400px;background:#fff;border-radius:12px;padding:26px 24px 22px;box-shadow:0 24px 50px -20px rgba(0,0,0,.6)}
-.lg-brand{text-align:center;margin-bottom:18px}
-.lg-brand .ic{font-size:34px}
-.lg-brand h1{font-family:'Oswald','IBM Plex Sans Thai',sans-serif;font-size:21px;margin:6px 0 2px;color:var(--steel)}
-.lg-brand p{margin:0;font-size:12.5px;color:var(--ink-soft)}
-.lg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#EEF1F3;padding:4px;border-radius:9px;margin-bottom:18px}
-.lg-tab{border:0;background:transparent;padding:10px 6px;border-radius:6px;font:600 13.5px 'IBM Plex Sans Thai',sans-serif;color:var(--ink-soft);cursor:pointer}
-.lg-tab.active{background:#fff;color:var(--steel);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.lg-pane{display:none}.lg-pane.active{display:block}
-.lg-pane label{display:block;font-size:12px;color:var(--ink-soft);margin:12px 0 5px;font-weight:600}
-.lg-pane input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:7px;font:15px 'IBM Plex Sans Thai',sans-serif;outline:none}
-.lg-pane input:focus{border-color:#5EA0C7;box-shadow:0 0 0 3px rgba(94,160,199,.2)}
-.lg-pw{position:relative}.lg-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:16px;padding:6px}
-.lg-go{width:100%;margin-top:18px;padding:13px;border:0;border-radius:8px;background:var(--steel);color:#fff;font:600 15px 'IBM Plex Sans Thai',sans-serif;cursor:pointer}
-.lg-go:hover{background:var(--steel-2)}.lg-go:disabled{opacity:.5;cursor:not-allowed}
-.lg-note{font-size:12px;color:var(--ink-soft);margin-top:12px;line-height:1.6;text-align:center}
-.lg-err{color:var(--danger);font-size:12.5px;margin-top:10px;min-height:18px;text-align:center}
-.userchip{display:flex;align-items:center;gap:8px}
-.userchip .who{font-size:11.5px;background:#1E3D55;color:#BFD4E1;padding:5px 10px;border-radius:20px;border:1px solid #2C5470;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
-.userchip .who.admin{background:#7a4a0c;border-color:#b8721e;color:#FBEEDD}
-.userchip button{font:600 11.5px 'IBM Plex Sans Thai',sans-serif;background:transparent;color:#BFD4E1;border:1px solid #2C5470;border-radius:20px;padding:5px 10px;cursor:pointer}
-.userchip button:hover{background:#1E3D55}
-#pwModal{position:fixed;inset:0;z-index:1000;background:rgba(14,34,51,.6);display:none;align-items:center;justify-content:center;padding:20px}
-#pwModal.show{display:flex}
-#pwModal .lg-card{max-width:360px}
-
-/* ---------- material photos ---------- */
-.mphoto{width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;flex:none;vertical-align:middle;margin-right:10px}
-.mphoto.big{display:block;width:100%;max-width:320px;height:240px;object-fit:contain;margin:12px 0 0}
-.cab-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
-.cab-wrap .cab-card{width:100%;flex:1}
-.cabphoto{display:block;width:100%;height:150px;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:8px}
-.ptools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-body.readonly .ptools{display:none}
-#cropModal{position:fixed;inset:0;z-index:1050;background:rgba(14,34,51,.85);display:none;align-items:center;justify-content:center;padding:12px}
-#cropModal.show{display:flex}
-.crop-panel{background:#fff;border-radius:10px;padding:12px;max-width:100%;text-align:center}
-#cropStage{position:relative;display:inline-block;overflow:hidden;line-height:0;touch-action:none;user-select:none}
-#cropCanvas{display:block}
-#cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move}
-#cropBox i{position:absolute;width:24px;height:24px;margin:-12px;background:#5EA0C7;border:2px solid #fff;border-radius:50%}
-#pasteModal{position:fixed;inset:0;z-index:1040;background:rgba(14,34,51,.85);display:none;align-items:center;justify-content:center;padding:16px}
-#pasteModal.show{display:flex}
-#pasteModal .crop-panel{width:100%;max-width:360px}
-#pasteBox{width:100%;margin-top:10px;padding:28px 10px;border:2px dashed #5EA0C7;border-radius:10px;text-align:center;font:inherit;font-size:16px}
-.crop-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+body.readonly .edit-only,body.readonly .uactions,body.readonly .form-panel,body.readonly .mactions2,body.readonly .ptools{display:none!important}
+#loginGate{display:none;position:fixed;inset:0;z-index:999;overflow:auto;align-items:center;justify-content:center;padding:20px;background:var(--steel-2)}
+.lg-card{width:100%;max-width:400px;background:#fff;border-radius:10px;padding:24px;border-top:8px solid var(--volt)}
+.lg-brand{text-align:center}.lg-brand h1{margin:0;font-size:24px}.lg-brand p{margin:0 0 16px;color:var(--ink-soft);font-size:13.5px}
+.lg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EDF0F1;padding:4px;border-radius:8px}
+.lg-tab{border:0;background:none;padding:10px;border-radius:6px;font-weight:600;cursor:pointer;color:var(--ink-soft)}.lg-tab.active{background:#fff;color:var(--ink)}
+.lg-pane{display:none}.lg-pane.active{display:block}.lg-pw{position:relative}.lg-pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;color:var(--ink-soft)}
+.lg-go{width:100%;margin-top:16px;padding:13px;border:0;border-radius:7px;background:var(--steel);color:#fff;font-size:15px;font-weight:600;cursor:pointer}.lg-note{font-size:12.5px;color:var(--ink-soft);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--steel-2);color:#fff;padding:10px 18px;border-radius:8px;z-index:1100;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
+@media(max-width:600px){
+body{padding-bottom:90px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#fff;border-top:1px solid var(--line);border-bottom:0;padding:0 6px env(safe-area-inset-bottom,0px)}
+.tabbtn{flex:1;font-size:13px;padding:13px 4px;margin:0;border-bottom:0;border-top:4px solid transparent}.tabbtn.active{border-top-color:var(--volt)}
+.cab-grid{grid-template-columns:1fr 1fr;gap:10px}.cab-card{padding:10px 24px 10px 10px}.cab-card::after{right:8px}
+.mlist .mrow{flex-wrap:wrap}.mactions2{width:100%;justify-content:flex-end}
+}
+#bsod{display:none;position:fixed;inset:0;z-index:2000;overflow:auto;background:#004092;color:#fff;cursor:pointer;padding:max(24px,8vh) 6vw;font:clamp(12px,1.5vw,26px)/1.45 'Lucida Console',Consolas,monospace}
+#bsod.show{display:block}#bsod p{margin:0 0 1.4em;max-width:78ch}#bsod .back{font-family:'IBM Plex Sans Thai',sans-serif;opacity:.7;font-size:13px}
 </style>
 </head>
 <body class="locked">
 
 <div id="loginGate" class="show">
   <div class="lg-card">
-    <div class="lg-brand"><div class="ic">🔎</div><h1>ค้นหาวัสดุ</h1><p>วัสดุรหัสนี้ใช้ในตู้อะไรได้บ้าง</p></div>
+    <div class="lg-brand"><h1>ค้นหาวัสดุ</h1><p>วัสดุรหัสนี้ใช้ในตู้อะไรได้บ้าง</p></div>
     <div class="lg-tabs">
-      <button class="lg-tab active" data-p="guest" onclick="lgTab('guest')">👷 พนักงาน (Guest)</button>
-      <button class="lg-tab" data-p="admin" onclick="lgTab('admin')">🔐 ผู้ดูแล (Admin)</button>
+      <button class="lg-tab active" data-p="guest" onclick="lgTab('guest')">พนักงาน</button>
+      <button class="lg-tab" data-p="admin" onclick="lgTab('admin')">ผู้ดูแล</button>
     </div>
     <div class="lg-pane active" id="lg-guest">
       <label for="lg-gname">ชื่อ / รหัสพนักงาน (ไม่บังคับ)</label>
@@ -482,12 +126,23 @@ body.readonly .ptools{display:none}
       <label for="lg-user">อีเมล</label>
       <input id="lg-user" type="email" autocomplete="username" placeholder="admin@example.com">
       <label for="lg-pass">รหัสผ่าน</label>
-      <div class="lg-pw"><input id="lg-pass" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" onclick="togglePw('lg-pass',this)" aria-label="แสดง/ซ่อนรหัสผ่าน">👁</button></div>
+      <div class="lg-pw"><input id="lg-pass" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" onclick="togglePw('lg-pass',this)" aria-label="แสดง/ซ่อนรหัสผ่าน">ดู</button></div>
       <button class="lg-go" id="lg-admin-go" onclick="loginAdmin()">เข้าสู่ระบบ Admin</button>
       <div class="lg-note">Admin มีสิทธิ์เพิ่ม แก้ไข และลบข้อมูลทั้งหมด</div>
     </div>
     <div class="lg-err" id="lg-err"></div>
   </div>
+</div>
+
+<div id="bsod" role="dialog" aria-label="หน้าจอฟ้าจำลอง" tabindex="-1">
+<p>A problem has been detected and windows has been shut down to prevent damage to your computer.</p>
+<p>The problem seems to be caused by the following file: SPCMDCON.SYS<br>PAGE_FAULT_IN_NONPAGED_AREA</p>
+<p>If this is the first time you've seen this stop error screen, restart your computer. If this screen appears again, follow these steps:</p>
+<p>Check to make sure any new hardware or software is properly installed. If this is a new installation, ask your hardware or software manufacturer for any windows updates you might need.</p>
+<p>If problems continue, disable or remove any newly installed hardware or software. Disable BIOS memory options such as caching or shadowing. If you need to use Safe Mode to remove or disable components, restart your computer, press F8 to select Advanced startup options, and then select Safe Mode.</p>
+<p>Technical information:</p>
+<p>*** STOP: 0x00000050 (0XFD3094C2, 0x00000001, 0xFBFE7617, 0x00000000)</p>
+<p class="back">หน้าจอจำลอง คอมพิวเตอร์ไม่ได้เสีย แตะหรือกดปุ่มใดก็ได้เพื่อเข้าใช้งาน</p>
 </div>
 
 <div id="pwModal">
@@ -504,29 +159,30 @@ body.readonly .ptools{display:none}
 <div class="topbar">
   <div class="topbar-inner">
     <div>
-      <h1>🔎 ค้นหาวัสดุ</h1>
+      <h1>ค้นหาวัสดุ</h1>
       <div class="sub">วัสดุรหัสนี้ใช้ในตู้อะไรได้บ้าง</div>
     </div>
     <div class="userchip">
       <span class="who" id="whoChip" style="display:none"></span>
-      <button id="pwBtn" style="display:none" onclick="openPwModal()">🔑 เปลี่ยนรหัส</button>
+      <button id="pwBtn" style="display:none" onclick="openPwModal()">เปลี่ยนรหัส</button>
       <button id="logoutBtn" style="display:none" onclick="logout()">ออกจากระบบ</button>
     </div>
   </div>
 </div>
 
 <div class="tabbar">
-  <button class="tabbtn active" data-tab="home" onclick="showTab('home',this)">🏠 หน้าหลัก</button>
-  <button class="tabbtn" data-tab="search" onclick="showTab('search',this)">🔎 ค้นหา</button>
-  <button class="tabbtn" data-tab="list" onclick="showTab('list',this)">📋 รายชื่อวัสดุทั้งหมด</button>
+  <button class="tabbtn active" data-tab="home" onclick="showTab('home',this)">ตู้ทั้งหมด</button>
+  <button class="tabbtn" data-tab="search" onclick="showTab('search',this)">ค้นหา</button>
+  <button class="tabbtn" data-tab="list" onclick="showTab('list',this)">รายการวัสดุ</button>
 </div>
 
 <main>
   <div id="tab-home" class="tabpanel active">
+    <div class="plate home-search"><div class="plate-label">วัสดุนี้ใช้ในตู้ไหน</div><input id="homeSearch" type="text" placeholder="พิมพ์รหัส หรือชื่อวัสดุ" autocomplete="off" aria-label="ค้นหาวัสดุ"></div>
     <div class="home-stats" id="homeStats"></div>
     <div class="listbar-top" style="margin-top:24px">
-      <div class="quick-title" style="margin:0">ตู้ทั้งหมด (กดที่ตู้เพื่อดูวัสดุที่ใช้)</div>
-      <button class="btn add edit-only" onclick="openCabForm()">➕ เพิ่มตู้ใหม่</button>
+      <div class="quick-title" style="margin:0">กดที่ตู้เพื่อดูวัสดุที่ใช้</div>
+      <button class="btn add edit-only" onclick="openCabForm()">เพิ่มตู้ใหม่</button>
     </div>
     <div class="form-panel" id="cabForm">
       <h3>เพิ่มตู้ใหม่</h3>
@@ -574,7 +230,7 @@ body.readonly .ptools{display:none}
         <h2>ใช้ในตู้ทั้งหมด</h2>
         <div style="display:flex;align-items:center">
           <div class="count" id="usageCount"></div>
-          <button class="btn small add edit-only" onclick="openUsageForm()">➕ เพิ่มตู้ที่ใช้วัสดุนี้</button>
+          <button class="btn small add edit-only" onclick="openUsageForm()">เพิ่มตู้ที่ใช้วัสดุนี้</button>
         </div>
       </div>
 
@@ -605,8 +261,8 @@ body.readonly .ptools{display:none}
 
   <div id="tab-list" class="tabpanel">
     <div class="listbar-top">
-      <div class="quick-title" style="margin:0">จัดการรายชื่อวัสดุ (เพิ่ม / แก้ไข / ลบ ได้แบบเรียลไทม์)</div>
-      <button class="btn add edit-only" onclick="openMaterialForm('add')">➕ เพิ่มวัสดุใหม่</button>
+      <div class="quick-title" style="margin:0">รายการวัสดุไฟฟ้า</div>
+      <button class="btn add edit-only" onclick="openMaterialForm('add')">เพิ่มวัสดุใหม่</button>
     </div>
 
     <div class="form-panel" id="materialForm">
@@ -646,7 +302,7 @@ body.readonly .ptools{display:none}
         <option value="code|1">เรียงตามรหัส</option>
         <option value="count|-1">ใช้ในหลายตู้ก่อน</option>
       </select>
-      <button type="button" class="btn primary" onclick="exportList()">⬇️ ส่งออก Excel</button>
+      <button type="button" class="btn primary" onclick="exportList()">ส่งออก Excel</button>
     </div>
     <div class="list-summary" id="listSummary"></div>
     <div class="list-wrap">
@@ -720,26 +376,34 @@ async function sbHeaders(){
 }
 window.storage = {
   async get(k){
+    let reached = false;
     try{
-      const r = await fetch(`${SB_URL}/rest/v1/kv?k=eq.${encodeURIComponent(k)}&select=v`, {headers: await sbHeaders()});
-      if(r.ok){ const a = await r.json(); if(a.length) return {key:k, value:a[0].v}; }
+      const r = await fetch(`${SB_URL}/rest/v1/kv?k=eq.${encodeURIComponent(k)}&select=v`, {headers: await sbHeaders(), cache:'no-store'});
+      if(r.ok){
+        reached = true;
+        const a = await r.json();
+        if(a.length) return {key:k, value:a[0].v};
+      }
     }catch(e){}
+    // เข้าถึง Supabase ได้แต่ไม่มีแถวนี้ = ยังไม่เคยบันทึกจริงๆ (ห้ามหยิบค่าเก่าจาก localStorage มาใช้)
+    if(reached) throw new Error('not found');
+    // ติดต่อ Supabase ไม่ได้ -> ใช้ค่าสำรองในเครื่องเพื่อแสดงผลเท่านั้น
     const v = localStorage.getItem(k);
-    if(v === null) throw new Error('not found');
+    if(v === null) throw new Error('offline');
     return {key:k, value:v};
   },
   async set(k, v){
+    let ok = false;
     try{
       const r = await fetch(`${SB_URL}/rest/v1/kv?on_conflict=k`, {
         method: 'POST',
         headers: {...(await sbHeaders()), 'Content-Type':'application/json', Prefer:'resolution=merge-duplicates'},
         body: JSON.stringify({k, v, updated_at: new Date().toISOString()})
       });
-      if(!r.ok){
-        console.warn('Supabase save failed', r.status, await r.text());
-        if(sbSession && typeof showToast === 'function') showToast('บันทึกขึ้น Supabase ไม่สำเร็จ (' + r.status + ')');
-      }
+      ok = r.ok;
+      if(!ok) console.warn('Supabase save failed', r.status, await r.text());
     }catch(e){ console.warn('Supabase save error', e); }
+    if(!ok) throw new Error('save failed');
     try{ localStorage.setItem(k, v); }catch(e){}
     return {key:k, value:v};
   }
@@ -1036,6 +700,8 @@ async function loadState(){
       throw new Error('no materials yet');
     }
   }catch(e){
+    if(e && e.message === 'offline'){ /* อ่านไม่ได้ชั่วคราว: คงข้อมูลเดิมไว้ ห้ามเขียนทับด้วยค่าตั้งต้น */ }
+    else {
     // first run: seed from SEED, then try to migrate legacy stock-only values
     materials = JSON.parse(JSON.stringify(SEED.materials));
     try{
@@ -1051,6 +717,7 @@ async function loadState(){
       }
     }catch(e2){ /* no legacy data, keep defaults */ }
     await persistMaterials();
+    }
   }
 
   // cabinets
@@ -1074,8 +741,10 @@ async function loadState(){
       throw new Error('no bom yet');
     }
   }catch(e){
-    bom = JSON.parse(JSON.stringify(SEED.bom));
-    await persistBom();
+    if(!(e && e.message === 'offline')){
+      bom = JSON.parse(JSON.stringify(SEED.bom));
+      await persistBom();
+    }
   }
 
   await pruneEmptyCabinets();
@@ -1211,8 +880,8 @@ async function submitMaterialForm(){
     }
   });
 
-  await persistMaterials();
-  await persistBom();
+  const okAdd = (await persistMaterials()) & (await persistBom());
+  if(!okAdd){ errEl.textContent = 'บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ คนอื่นจะยังไม่เห็น (ลองล็อกอิน Admin ใหม่)'; return; }
   closeMaterialForm();
   renderMaterialList();
   renderHome();
@@ -1232,8 +901,8 @@ async function deleteMaterial(code){
 
   materials = materials.filter(x => x.code !== code);
   bom = bom.filter(x => x.material !== code);
-  await persistMaterials();
-  await persistBom();
+  const okDel = (await persistMaterials()) & (await persistBom());
+  if(!okDel){ showToast('ลบไม่สำเร็จ บันทึกขึ้นเซิร์ฟเวอร์ไม่ได้ (ลองล็อกอิน Admin ใหม่)'); await refreshLatest(); return; }
 
   if(currentCode === code){
     currentCode = null;
@@ -1289,7 +958,7 @@ async function submitUsageForm(){
     bom.push({id: nextBomId(), product, ctype, material: currentCode});
   }
 
-  await persistBom();
+  if(!(await persistBom())){ errEl.textContent = 'บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ (ลองล็อกอิน Admin ใหม่)'; return; }
   closeUsageForm();
   renderResult(currentCode);
   renderMaterialList();
@@ -1303,9 +972,11 @@ async function deleteUsageRow(id){
   if(!row) return;
   if(!(await askConfirm(`ลบการใช้วัสดุนี้ในตู้ "${row.product}" ใช่หรือไม่? (มีผลกับทุกคนที่ใช้เครื่องมือนี้)`))) return;
   bom = bom.filter(x => x.id !== id);
-  await persistBom();
+  if(!(await persistBom())){ showToast('ลบไม่สำเร็จ บันทึกขึ้นเซิร์ฟเวอร์ไม่ได้ (ลองล็อกอิน Admin ใหม่)'); await refreshLatest(); return; }
   if(currentCode) renderResult(currentCode);
   renderMaterialList();
+  renderHome();
+  showToast('ลบแล้ว');
 }
 
 let usageQtySaveTimer = {};
@@ -1370,6 +1041,14 @@ searchInput.addEventListener('keydown', (e) => {
   } else if(e.key === 'Escape'){
     suggBox.classList.remove('show');
   }
+});
+
+document.getElementById('homeSearch').addEventListener('input', e => {
+  const v = e.target.value; if(!v.trim()) return;
+  e.target.value = '';
+  showTab('search', document.querySelector('.tabbtn[data-tab="search"]'));
+  searchInput.value = v; searchInput.focus();
+  searchInput.dispatchEvent(new Event('input'));
 });
 
 function renderSuggestions(){
@@ -1683,7 +1362,7 @@ function renderMaterialList(){
 
   document.getElementById('listBody').innerHTML = rows.map(m => {
     const count = usageCountFor(m.code);
-    return `<div class="mrow" data-code="${escapeAttr(m.code)}">
+    return `<div class="mrow" tabindex="0" data-code="${escapeAttr(m.code)}">
       ${photoHtml(m.code)}
       <div class="mmain">
         <div class="mname2">${escapeHtml(m.name)}</div>
@@ -1710,6 +1389,7 @@ function renderMaterialList(){
   });
 
   document.querySelectorAll('#listBody .mrow[data-code]').forEach(tr => {
+    tr.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target === tr) tr.click(); });
     tr.addEventListener('click', () => {
       const code = tr.dataset.code;
       showTab('search', document.querySelector('.tabbtn[data-tab="search"]'));
@@ -1755,9 +1435,25 @@ function enterApp(){
   renderHome(); renderMaterialList();
   if(currentCode && byCode(currentCode)) renderResult(currentCode);
 }
+let bsodTimer = null;
+function showBsod(){
+  setTimeout(() => {
+  const b = document.getElementById('bsod');
+  document.activeElement.blur();
+  b.classList.add('show'); b.focus();
+  clearTimeout(bsodTimer); bsodTimer = setTimeout(hideBsod, 10000);
+  }, 0);
+}
+function hideBsod(){ document.getElementById('bsod').classList.remove('show'); clearTimeout(bsodTimer); }
+document.getElementById('bsod').addEventListener('click', hideBsod);
+document.addEventListener('keydown', e => {
+  // e.repeat: ไม่ให้การกด Enter ตอนล็อคอินค้างไว้ปิดจอทันที
+  if(!e.repeat && document.getElementById('bsod').classList.contains('show')){ e.preventDefault(); hideBsod(); }
+});
+
 function loginGuest(){
   const name = document.getElementById('lg-gname').value.trim().slice(0,40);
-  session = {role:'guest', name}; saveSession(); lgErr(''); enterApp();
+  session = {role:'guest', name}; saveSession(); lgErr(''); enterApp(); showBsod();
 }
 async function sbPasswordGrant(email, password){
   const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
@@ -1779,7 +1475,7 @@ async function loginAdmin(){
     failCount = 0; document.getElementById('lg-pass').value='';
     session = {role:'admin', name:'Admin'};
     sbSetSession(d, u);
-    saveSession(); lgErr(''); enterApp();
+    saveSession(); lgErr(''); enterApp(); showBsod();
     refreshLatest();
   } else {
     failCount++;
